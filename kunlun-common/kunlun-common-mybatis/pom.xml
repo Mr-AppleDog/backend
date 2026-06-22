@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- parent 指向 kunlun-common 聚合层（不是Spring Boot！） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>kunlun-common</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>kunlun-common-mybatis</artifactId>
+	<name>kunlun-common-mybatis</name>
+	<description>数据层基础 — BaseEntity / BaseService / 租户拦截器 / 分页配置</description>
+
+	<dependencies>
+		<!-- 依赖 core 模块 — 用 Result / IErrorCode / BizAssert 等 -->
+		<!-- version 不写，从父POM的dependencyManagement取 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-core</artifactId>
+		</dependency>
+
+		<!-- 依赖 security 模块 — SecurityContext（审计填充 + 租户拦截器） -->
+		<!-- version 不写，从父POM的dependencyManagement取 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-security</artifactId>
+		</dependency>
+
+		<!-- MyBatis-Plus — ORM框架 -->
+		<!-- version 不写，从父POM的dependencyManagement取 -->
+		<dependency>
+			<groupId>com.baomidou</groupId>
+			<artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+		</dependency>
+
+		<!-- MyBatis-Plus JSqlParser — 分页插件所在模块（3.5.3+ 从extension拆出） -->
+		<dependency>
+			<groupId>com.baomidou</groupId>
+			<artifactId>mybatis-plus-jsqlparser</artifactId>
+		</dependency>
+	</dependencies>
+
+</project>

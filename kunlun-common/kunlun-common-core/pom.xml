@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- parent 指向 kunlun-common（中间聚合层） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>kunlun-common</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<!-- 子模块只写 artifactId，groupId和version从爹继承 -->
+	<artifactId>kunlun-common-core</artifactId>
+	<name>kunlun-common-core</name>
+	<description>底座地基 — 统一响应、异常体系、常量枚举</description>
+
+	<dependencies>
+		<!-- spring-boot-starter-web — GlobalExceptionHandler 用了 @RestControllerAdvice -->
+		<!-- optional=true — core是基础模块，不强制消费者拖入Web容器 -->
+		<!-- 消费方（如 kunlun-auth）自己会引入 starter-web，optional 不影响运行 -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+			<optional>true</optional>
+		</dependency>
+	</dependencies>
+
+</project>

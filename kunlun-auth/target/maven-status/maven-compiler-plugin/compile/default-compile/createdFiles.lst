@@ -1,0 +1,12 @@
+com\kunlun\auth\mapper\UserMapper.class
+com\kunlun\auth\exception\AuthException.class
+com\kunlun\auth\filter\AuthFilter.class
+com\kunlun\auth\KunlunAuthApplication.class
+com\kunlun\auth\entity\User.class
+com\kunlun\auth\dto\LoginDTO.class
+com\kunlun\auth\enums\AuthErrorCode.class
+com\kunlun\auth\service\impl\UserServiceImpl.class
+com\kunlun\auth\service\UserService.class
+com\kunlun\auth\controller\AuthController.class
+com\kunlun\auth\vo\LoginVO.class
+com\kunlun\auth\dto\RegisterDTO.class

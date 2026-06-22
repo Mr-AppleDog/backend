@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- parent 指向 kunlun-common 聚合层（和其他共享库同一个爹） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>kunlun-common</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<!-- 子模块只写 artifactId，groupId和version从爹继承 -->
+	<artifactId>kunlun-common-event</artifactId>
+	<name>kunlun-common-event</name>
+	<description>事件基础 — Spring Event 桥接 / 发布订阅</description>
+
+	<dependencies>
+		<!-- 依赖 core 模块 — Result / IErrorCode -->
+		<!-- version 不写，从聚合层 dependencyManagement 取 -->
+		<!-- core 的 spring-boot-starter-web 是 optional，不会传递给 event -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-core</artifactId>
+		</dependency>
+
+		<!-- spring-context — ApplicationEventPublisher + @Component 依赖此包 -->
+		<!-- core 的 web 是 optional 不传递，event 只需要 spring-context（不拖入 Tomcat） -->
+		<!-- version 不写，从 Spring Boot parent 继承 -->
+		<dependency>
+			<groupId>org.springframework</groupId>
+			<artifactId>spring-context</artifactId>
+		</dependency>
+	</dependencies>
+
+</project>

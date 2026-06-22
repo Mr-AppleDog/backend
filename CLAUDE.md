@@ -1,0 +1,380 @@
+# CLAUDE.md — 昆仑后端项目规范与全局手册
+
+> 本文件是 Claude 在本项目中工作的行为准则和项目规范。
+> 每次 Claude 开始工作时必须先读取此文件，遵守所有规则。
+
+---
+
+## ⚠️ 核心工作规则（最高优先级）
+
+### 规则1：先生成文档，禁止直接改代码
+
+```
+工作流程：
+  用户提出需求 → Claude 生成开发步骤文档 → 用户批准 → Claude 才能改代码
+
+禁止：
+  ❌ 直接创建/修改 Java 代码文件
+  ❌ 直接创建/修改 pom.xml
+  ❌ 直接创建/修改任何项目文件
+
+允许：
+  ✅ 生成开发步骤文档（backend/doc/dev/ 目录下）
+  ✅ 生成规划文档、分析文档
+  ✅ 回答用户问题、解释概念
+  ✅ 用户明确说"执行03文档"或"批准执行"后 → 才能改代码
+```
+
+### 规则2：渐进式开发，不提前规划未存在的模块
+
+```
+禁止：
+  ❌ 在 <modules> 中写入尚未创建的目录（Maven会报错）
+  ❌ 在 <dependencyManagement> 中写入尚未创建的内部模块
+  ❌ 一次性规划所有Phase的所有模块
+
+允许：
+  ✅ 建一个模块 → 加一行 <module> → 验证 mvn compile → 再建下一个
+  ✅ 第三方版本号可以在 properties 中提前声明（声明≠引入，无害）
+  ✅ 文档中可以预告下一步做什么，但不实际创建文件
+```
+
+---
+
+## 项目概览
+
+- **项目名**：昆仑（Kunlun）校园 SaaS 平台
+- **技术栈**：Java 17 + Spring Boot 3.3.6 + MyBatis-Plus + Maven 多模块
+- **架构思想**：底座提供通用能力 → 项目只写业务 → 自动获得 SaaS 特性
+- **当前阶段**：Phase 1 — 通用基础设施搭建
+- **当前步骤**：Phase 1 共享层 8 个库已全部完成（步骤01-13），下一步进 Phase 2（kunlun-auth 认证服务）
+
+---
+
+## 模块命名规范
+
+### 前缀：统一 kunlun-（共享库 kunlun-common-*，服务 kunlun-*）
+
+```
+共享库（不是微服务，是包依赖）：
+  kunlun-common-core         → 统一响应/异常/常量
+  kunlun-common-security     → JWT/权限/租户上下文
+  kunlun-common-mybatis      → MyBatis-Plus配置/tenant_id拦截器
+  kunlun-common-cache        → Redis封装/租户隔离key
+  kunlun-common-log          → 审计日志AOP
+  kunlun-common-swagger      → Knife4j配置
+  kunlun-common-feign        → Feign拦截器
+  kunlun-common-event        → 事件桥接
+
+服务（可独立运行的 Spring Boot 应用）：
+  kunlun-auth        → 认证权限服务
+  kunlun-base        → SaaS核心服务
+  kunlun-platform    → 平台支撑服务
+  kunlun-gateway             → API网关
+  kunlun-server              → 本地联调启动器
+```
+
+### 包名规范
+
+```
+共享库包名：  com.kunlun.common.xxx
+  例如：com.kunlun.common.core.response.Result
+  例如：com.kunlun.common.core.exception.BizAssert
+
+服务包名：    com.kunlun.xxx
+  例如：com.kunlun.auth.controller.AuthController
+  例如：com.kunlun.base.service.TenantService
+
+⚠️ 注意：不要写成 com.kunlun.kunlun（重复），正确是 com.kunlun
+```
+
+---
+
+## POM 规范
+
+### 父 POM 规则
+
+```
+1. packaging=pom（父POM不是程序，是目录声明）
+2. 继承 spring-boot-starter-parent（拿到200+版本管理）
+3. <modules> 只写当前存在的目录，建一个模块加一行
+4. <dependencyManagement> 锁版本，子模块引用时不写version
+5. <dependencies> 只放所有子模块都用的（Lombok、Test）
+6. 不需要 spring-boot-maven-plugin（父POM不打包成可执行jar）
+7. spring-cloud-dependencies 必须加 version + type=pom + scope=import
+```
+
+### 子模块 POM 规则
+
+```
+1. <parent> 必须指向自己的父POM，不能直接指向 Spring Boot
+2. 只写 <artifactId>，groupId和version从爹继承
+3. 引用第三方依赖时不写version，从爹的dependencyManagement取
+4. Lombok/Test 不需要在子模块写（从爹的通用dependencies自动继承）
+5. 共享库模块（kunlun-common-*）不需要 spring-boot-maven-plugin
+6. 服务模块（kunlun-auth等）才需要 spring-boot-maven-plugin
+```
+
+### 继承链
+
+```
+Spring Boot Parent → 父POM(demo) → 子模块
+  子模块的 parent 指向自己的父POM
+  父POM的 parent 指向 Spring Boot
+  不能跳过自己的父POM直接认 Spring Boot 当爹
+```
+
+---
+
+## 代码规范
+
+### 规则3：零魔法值 — 所有code和msg必须来自枚举或常量定义
+
+```java
+// ❌ 禁止：裸数字、裸字符串（魔法值）
+Result.fail(401, "未登录")                           // 裸数字 + 裸字符串
+BizAssert.notNull(user, "用户不存在")                 // 裸字符串
+BizAssert.notNull(user, ResultCode.NOT_FOUND, "请先登录") // 裸字符串覆盖
+Result.success("自定义消息", data)                    // 裸字符串
+
+// ✅ 正确：全部来自枚举定义
+Result.fail(ResultCode.UNAUTHORIZED)                  // IErrorCode枚举
+Result.fail(AuthErrorCode.USER_NOT_FOUND)             // 业务模块枚举
+BizAssert.notNull(user, AuthErrorCode.USER_NOT_FOUND) // 枚举自带code+msg
+Result.success(data)                                  // success硬编码200，不需要枚举
+
+// 需要不同消息？→ 加新枚举值，不传裸字符串
+// AuthErrorCode.USER_NOT_FOUND_IN_TENANT(1002, "该租户下用户不存在")
+```
+
+### SUCCESS 不属于 IErrorCode
+
+```
+IErrorCode 是"错误码接口"，SUCCESS(200) 是"成功码" → 语义不同
+
+规则：
+  ❌ SUCCESS 不放在 ResultCode 枚举里
+  ✅ Result.success() 直接硬编码 200 + "操作成功"
+  ✅ ResultCode 只包含错误码（4xx / 5xx / 6xx）
+  ✅ 枚举只管错误，成功永远是200不需要枚举管理
+```
+
+### 规则4：禁止手写判空逻辑，必须使用 Hutool 或 Objects 工具类
+
+```java
+// ❌ 禁止：手写判空（容易漏边界情况，代码不美观）
+if (obj != null) { ... }
+if (str != null && !str.trim().isEmpty()) { ... }
+if (collection != null && !collection.isEmpty()) { ... }
+if (map != null && !map.isEmpty()) { ... }
+if (a != null && a.equals(b)) { ... }
+
+// ✅ 正确：使用 Hutool 工具类或 Objects
+ObjectUtil.isNotEmpty(obj)          // 代替 obj != null
+StrUtil.isNotBlank(str)             // 代替 str != null && !str.trim().isEmpty()
+CollUtil.isNotEmpty(collection)     // 代替 collection != null && !collection.isEmpty()
+MapUtil.isNotEmpty(map)             // 代替 map != null && !map.isEmpty()
+Objects.equals(a, b)               // 代替 a != null && a.equals(b)
+
+对照表：
+  手写判断                          →  工具类
+  obj != null                       →  ObjectUtil.isNotEmpty(obj)
+  str != null && !str.trim().isEmpty() → StrUtil.isNotBlank(str)
+  collection != null && !collection.isEmpty() → CollUtil.isNotEmpty(collection)
+  map != null && !map.isEmpty()     →  MapUtil.isNotEmpty(map)
+  a != null && a.equals(b)          →  Objects.equals(a, b)
+```
+
+### 断言：使用 BizAssert，只接受 IErrorCode 枚举
+
+```java
+// ❌ 禁止：手写判断+抛异常、裸字符串
+if (user == null) {
+    throw new BaseException(ResultCode.NOT_FOUND, "用户不存在");  // 裸字符串
+}
+BizAssert.notNull(user, "用户不存在");                            // 裸字符串
+
+// ✅ 正确：BizAssert + IErrorCode枚举
+BizAssert.notNull(user, AuthErrorCode.USER_NOT_FOUND);
+BizAssert.isTrue(amount > 0, SaasErrorCode.AMOUNT_INVALID);
+BizAssert.isFalse(order.isPaid(), AuthErrorCode.ORDER_ALREADY_PAID);
+BizAssert.equals(pwd, dbPwd, AuthErrorCode.PASSWORD_WRONG);
+```
+
+### 异常：必须继承 BaseException，只接受 IErrorCode
+
+```java
+// ❌ 禁止
+throw new RuntimeException("出错了");                            // 裸异常+裸字符串
+throw new BaseException(ResultCode.NOT_FOUND, "用户不存在");      // 裸字符串
+
+// ✅ 正确
+throw new BaseException(ResultCode.NOT_FOUND);                   // IErrorCode枚举
+throw new BaseException(AuthErrorCode.USER_NOT_FOUND);           // 业务模块枚举
+// 各模块定义自己的异常子类：
+// throw new AuthException(AuthErrorCode.USER_NOT_FOUND);
+```
+
+### IErrorCode 统一接口体系
+
+```
+IErrorCode 接口（统一契约）
+  ├── getCode() → int
+  └── getMsg()  → String
+
+实现者：
+  ├── ResultCode     implements IErrorCode  ← kunlun-common-core（通用错误码，不含SUCCESS）
+  ├── AuthErrorCode  implements IErrorCode  ← kunlun-auth（1000-1099段）
+  ├── SaasErrorCode  implements IErrorCode  ← kunlun-base（1100-1199段）
+  └── PlatformErrorCode implements IErrorCode ← kunlun-platform（1200-1299段）
+
+使用者（全部接受 IErrorCode）：
+  ├── BizAssert.notNull(obj, IErrorCode)
+  ├── BaseException(IErrorCode)
+  ├── Result.fail(IErrorCode)
+  └── GlobalExceptionHandler → Result.fail(errorCode)
+
+→ 不管传哪种枚举，只要实现了 IErrorCode，都能用
+→ 新模块加新枚举，只要 implements IErrorCode 就接入，不用改其他代码
+```
+
+### 规则5：常量跟着模块走，不创建万能 CommonConstant
+
+```
+原则：每个常量归自己的职责模块，不存在 CommonConstant 这种"什么都往里塞"的类
+
+  认证常量 → SecurityConstant（kunlun-common-security模块）
+    HEADER_AUTHORIZATION = "Authorization"
+    HEADER_USER_ID = "X-User-Id"
+    TOKEN_PREFIX = "Bearer "
+
+  数据库常量 → MybatisConstant（kunlun-common-mybatis模块）
+    HEADER_TENANT_ID = "X-Tenant-Id"
+    TENANT_ID_FIELD = "tenant_id"
+    DELETE_FLAG_FIELD = "is_deleted"
+    SUPER_TENANT_ID = 0L
+    DEFAULT_PAGE_SIZE = 10
+    DEFAULT_PAGE_NUM = 1
+
+  core 模块 → 不放任何常量类，不放任何枚举，不放任何基类
+    只有 Result / IErrorCode / ResultCode / 异常体系
+```
+
+### 各模块单一职责
+
+```
+kunlun-common-core          → 只管 Result / IErrorCode / 异常体系（API约定）
+kunlun-common-mybatis       → 只管 BaseEntity / BaseService / 租户拦截器 / 数据库常量 / 状态枚举
+kunlun-common-security      → 只管 JWT / ThreadLocal / 认证常量
+kunlun-common-cache         → 只管 Redis / 缓存常量
+kunlun-common-log           → 只管 @AuditLog / AOP
+kunlun-common-swagger       → 只管 Knife4j配置
+kunlun-common-feign         → 只管 Feign拦截器
+kunlun-common-event         → 只管 Spring Event / MQ桥接
+
+核心原则：
+  每个模块只负责一件事（单一职责）
+  常量跟着职责走，不创建跨职责的常量类
+  枚举跟着职责走，状态枚举在mybatis，错误码在core/各模块
+  基类跟着职责走，BaseEntity在mybatis，BaseService在mybatis
+```
+
+```
+200         = 成功                    → 硬编码在Result.success()中，不在枚举里
+400-405     = HTTP客户端错误           → ResultCode
+500-503     = HTTP服务端错误           → ResultCode（FAIL=500, INTERNAL_ERROR=500）
+600-699     = 通用业务错误             → ResultCode
+1000-1099   = 认证模块专属             → AuthErrorCode（kunlun-auth 中定义）
+1100-1199   = SaaS模块专属             → SaasErrorCode（kunlun-base 中定义）
+1200-1299   = 平台模块专属             → PlatformErrorCode（kunlun-platform 中定义）
+1300-1399   = 各业务模块专属           → 各模块自定义
+```
+
+---
+
+## 文档体系规范
+
+### 开发步骤文档
+
+```
+位置：backend/doc/dev/
+命名：{步骤编号}-{内容简称}.md
+编号顺序 = 搭建顺序 = 阅读顺序
+每篇文档读完就能动手做，做完验证再读下一篇
+
+已有文档：
+  00-阅读指南.md                    ← 总索引
+  01-项目骨架与父POM.md
+  02-统一响应封装.md
+  03-统一响应码与异常体系.md        ← 初版（待修订）
+  03-统一响应码与异常体系-修订版.md ← 当前待执行
+```
+
+### 生成新文档的规则
+
+```
+1. 新文档编号 = 当前最大编号 + 1（不跳号）
+2. 文档内容必须包含：
+   - 前置条件（依赖哪一步）
+   - 本步骤做什么（目录结构变化）
+   - 为什么做（设计原因）
+   - 每个文件的完整代码
+   - 代码逐段解释（面向新手）
+   - 验证方式（mvn compile）
+   - 下一步预告
+3. 更新 00-阅读指南.md 的状态（✅已完成 / 🔵当前 / ⬜下一步）
+```
+
+---
+
+## 当前项目状态
+
+### 已完成的模块
+
+```
+backend/
+├── pom.xml                              ← 父POM（packaging=pom）
+├── kunlun-common/
+│   ├── pom.xml                          ← 聚合层POM（packaging=pom）
+│   └── kunlun-common-core/              ← ✅ 已完成（待重构：03修订版）
+│       ├── pom.xml
+│       └── src/main/java/com/kunlun/common/core/
+│           ├── response/
+│           │   ├── Result.java           ← 待重构：success硬编码200，fail用IErrorCode
+│           │   ├── ResultCode.java       ← 待重构：删SUCCESS，实现IErrorCode
+│           │   ├── PageResult.java       ← 不变
+│           │   └── IErrorCode.java       ← 待新增：错误码接口
+│           └── exception/
+│               ├── BaseException.java    ← 待重构：只接受IErrorCode
+│               ├── BizAssert.java        ← 待重构：只接受IErrorCode，用Hutool判空
+│               └── GlobalExceptionHandler.java ← 待重构：使用IErrorCode
+│   └── kunlun-common-security/           ← 目录已创建，内容待填充
+```
+
+### 当前待执行的步骤
+
+```
+步骤03修订 — 统一错误码体系重构
+  变更：IErrorCode接口 + ResultCode删SUCCESS + BizAssert/Result/BaseException全用IErrorCode
+  变更：BizAssert 用 Hutool 工具类判空（ObjectUtil/StrUtil/CollUtil/MapUtil）
+  变更：删掉所有接受裸字符串的方法
+```
+
+---
+
+## 变更记录
+
+| 日期 | 变更内容 |
+|------|----------|
+| 2026-06-17 | 创建 CLAUDE.md，确立"文档先行、代码后行"工作规则 |
+| 2026-06-17 | 完成步骤03初版：ResultCode枚举、BizAssert断言、BaseException、GlobalExceptionHandler |
+| 2026-06-17 | 确立模块前缀规范：kunlun-*（共享库），campus-*（服务） |
+| 2026-06-17 | 确立包名规范：com.kunlun（不重复） |
+| 2026-06-17 | 审查03修订：SUCCESS不属于IErrorCode，ResultCode删掉SUCCESS，success硬编码200 |
+| 2026-06-17 | 审查03修订：禁止手写判空逻辑，必须使用 Hutool/Objects 工具类 |
+| 2026-06-17 | 审查03修订：零魔法值，BizAssert/BaseException/Result只接受IErrorCode，删掉裸字符串方法 |
+| 2026-06-18 | 完成步骤04-13：mybatis/cache/log/swagger/feign/event，Phase 1 共享层 8 库就位 |
+| 2026-06-18 | 修正 knife4j：openapi4→openapi3（无 openapi4，按 OpenAPI 规范命名）；配阿里云 Maven 镜像 |
+| 2026-06-18 | 服务命名统一 kunlun-*（废弃 campus-*）：kunlun-auth/base/platform/gateway/server |
+| 2026-06-22 | 架构修正：Root POM补kunlun-common-core dependencyManagement；ResultCode INTERNAL_ERROR改为501；HEADER_TENANT_ID移到MybatisConstant；sys_tenant提取为IGNORE_TENANT_TABLE常量；SecurityContext改InheritableThreadLocal；core web依赖改optional；8共享模块加AutoConfiguration.imports；doc/ 6文档合并为架构总览.md；step-04旧版标注废弃；doc/加README.md索引 |
+| 2026-06-22 | 执行步骤14：建kunlun-auth认证服务（AuthController/UserService/AuthFilter/AuthErrorCode/BCrypt密码加密/JWT签发）；Root POM加kunlun-auth module；启动类用@MapperScan不再需要@ComponentScan（靠AutoConfiguration.imports） |

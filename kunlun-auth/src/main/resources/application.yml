@@ -1,0 +1,42 @@
+server:
+  port: 8081                          # 认证服务端口
+
+spring:
+  application:
+    name: kunlun-auth
+
+  # ===== MySQL 数据库 =====
+  datasource:
+    url: jdbc:mysql://localhost:3306/kunlun?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456                   # ⚠️ 改成你本地 MySQL 的密码
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # ===== Redis =====
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # password: xxx                  # 有密码再加
+
+# ===== MyBatis-Plus =====
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml   # xml 映射（用注解则空，留配置无妨）
+  configuration:
+    map-underscore-to-camel-case: true             # 驼峰映射（user_name → userName）
+
+# ===== JWT（security 模块的 JwtUtil 读这两个键） =====
+jwt:
+  secret: kunlun-auth-jwt-secret-key-2026-saas-platform   # ⚠️ 必须 ≥32 字节，否则 jjwt 报错
+  expire-seconds: 7200                                      # Token 2 小时过期
+
+# ===== Knife4j 文档 =====
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

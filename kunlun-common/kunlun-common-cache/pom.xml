@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- parent 指向 kunlun-common 聚合层（和 core/security/mybatis 同一个爹） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>kunlun-common</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<!-- 子模块只写 artifactId，groupId和version从爹继承 -->
+	<artifactId>kunlun-common-cache</artifactId>
+	<name>kunlun-common-cache</name>
+	<description>缓存基础 — Redis 封装 / 租户隔离 key</description>
+
+	<dependencies>
+		<!-- 依赖 core 模块 — 用 Result / IErrorCode / BizAssert 等 -->
+		<!-- version 不写，从聚合层 dependencyManagement 取 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-core</artifactId>
+		</dependency>
+
+		<!-- 依赖 security 模块 — SecurityContext（租户隔离 key 拼接） -->
+		<!-- version 不写，从聚合层 dependencyManagement 取 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-security</artifactId>
+		</dependency>
+
+		<!-- Spring Data Redis — Redis 客户端 -->
+		<!-- version 不写，从 Spring Boot 3.3.6 BOM 继承（父POM不用锁版本） -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+		</dependency>
+	</dependencies>
+
+</project>

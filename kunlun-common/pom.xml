@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>backend</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+	<packaging>pom</packaging>
+	<artifactId>kunlun-common</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>kunlun-common</name>
+	<description>kunlun-common</description>
+	<modules>
+		<module>kunlun-common-core</module>
+		<module>kunlun-common-security</module>
+		<module>kunlun-common-mybatis</module>
+		<module>kunlun-common-cache</module>
+		<module>kunlun-common-log</module>
+		<module>kunlun-common-swagger</module>
+		<module>kunlun-common-feign</module>
+		<module>kunlun-common-event</module>
+	</modules>
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-core</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-mybatis</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-security</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!-- kunlun-common-cache -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-cache</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!-- kunlun-common-log -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-log</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!-- kunlun-common-swagger -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-swagger</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!-- kunlun-common-feign -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-feign</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!-- kunlun-common-event -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-event</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+	<properties>
+		<java.version>17</java.version>
+	</properties>
+
+</project>

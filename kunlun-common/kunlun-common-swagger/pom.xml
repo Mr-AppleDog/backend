@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- parent 指向 kunlun-common 聚合层（和其他共享库同一个爹） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>kunlun-common</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<!-- 子模块只写 artifactId，groupId和version从爹继承 -->
+	<artifactId>kunlun-common-swagger</artifactId>
+	<name>kunlun-common-swagger</name>
+	<description>API文档基础 — Knife4j / OpenAPI3 配置 / 全局 JWT 授权</description>
+
+	<dependencies>
+		<!-- 依赖 core 模块 — 用 Result / IErrorCode 等 -->
+		<!-- version 不写，从聚合层 dependencyManagement 取 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-core</artifactId>
+		</dependency>
+
+		<!-- 依赖 security 模块 — SecurityConstant.HEADER_AUTHORIZATION（授权 Header 名） -->
+		<!-- version 不写，从聚合层 dependencyManagement 取 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-security</artifactId>
+		</dependency>
+
+		<!-- Knife4j — OpenAPI3 文档（Spring Boot3/jakarta 版） -->
+		<!-- artifact=knife4j-openapi3-jakarta-spring-boot-starter（对应 OpenAPI 3，不是 openapi4） -->
+		<!-- version 不写，从父 POM 的 dependencyManagement 取（knife4j.version=4.5.0） -->
+		<!-- 这个 starter 自带 springdoc + web 依赖，不用再单独引 springdoc -->
+		<dependency>
+			<groupId>com.github.xiaoymin</groupId>
+			<artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
+		</dependency>
+	</dependencies>
+
+</project>

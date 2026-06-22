@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>com.kunlun</groupId>
+	<artifactId>backend</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<packaging>pom</packaging>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>3.3.6</version>
+		<relativePath/>
+		<!--		lookup parent from repository -->
+	</parent>
+	<modules>
+		<module>kunlun-common</module>
+		<module>kunlun-auth</module>
+	</modules>
+	<properties>
+		<java.version>17</java.version>
+		<mybatis-plus.version>3.5.9</mybatis-plus.version>
+		<knife4j.version>4.5.0</knife4j.version>
+		<hutool.version>5.8.34</hutool.version>
+		<mapstruct.version>1.6.3</mapstruct.version>
+		<spring-cloud.version>2023.0.3</spring-cloud.version>
+		<jjwt.version>0.12.6</jjwt.version>
+		<lombok.version>1.18.36</lombok.version>
+	</properties>
+	<dependencyManagement>
+		<dependencies>
+			<!--			MyBatis-Plus — ORM框架，租户隔离核心 -->
+			<dependency>
+				<groupId>com.baomidou</groupId>
+				<artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+				<version>${mybatis-plus.version}</version>
+			</dependency>
+			<!--			MyBatis-Plus JSqlParser — 分页插件所在模块（3.5.3+ 从extension拆出） -->
+			<dependency>
+				<groupId>com.baomidou</groupId>
+				<artifactId>mybatis-plus-jsqlparser</artifactId>
+				<version>${mybatis-plus.version}</version>
+			</dependency>
+			<!--			Knife4j — API文档（artifact=openapi3 对应 OpenAPI 3 规范；knife4j 工具版本 4.x 与此无关） -->
+			<dependency>
+				<groupId>com.github.xiaoymin</groupId>
+				<artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
+				<version>${knife4j.version}</version>
+			</dependency>
+			<!--			JWT — Token签发/验证 -->
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-api</artifactId>
+				<version>${jjwt.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-impl</artifactId>
+				<version>${jjwt.version}</version>
+				<scope>runtime</scope>
+			</dependency>
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-jackson</artifactId>
+				<version>${jjwt.version}</version>
+				<scope>runtime</scope>
+			</dependency>
+			<!--			Hutool — Java工具类库 -->
+			<dependency>
+				<groupId>cn.hutool</groupId>
+				<artifactId>hutool-all</artifactId>
+				<version>${hutool.version}</version>
+			</dependency>
+			<!--			MapStruct — DTO↔Entity映射 -->
+			<dependency>
+				<groupId>org.mapstruct</groupId>
+				<artifactId>mapstruct</artifactId>
+				<version>${mapstruct.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.mapstruct</groupId>
+				<artifactId>mapstruct-processor</artifactId>
+				<version>${mapstruct.version}</version>
+				<scope>provided</scope>
+			</dependency>
+
+			<!--			Spring Cloud BOM — 管理全家桶版本（必须 import） -->
+			<dependency>
+				<groupId>org.springframework.cloud</groupId>
+				<artifactId>spring-cloud-dependencies</artifactId>
+				<version>${spring-cloud.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+
+			<!--			内部模块 -->
+					<!--			kunlun-common-core — 统一响应/异常体系 -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-core</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-mybatis</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-security</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!--			kunlun-common-cache — Redis 封装 / 租户隔离 key -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-cache</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!--			kunlun-common-log — 审计日志 AOP -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-log</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!--			kunlun-common-swagger — Knife4j API 文档 -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-swagger</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!--			kunlun-common-feign — Feign 拦截器 -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-feign</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!--			kunlun-common-event — Spring Event 桥接 -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-common-event</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+	<dependencies>
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+		</dependency>
+		 <dependency>
+             <groupId>cn.hutool</groupId>
+             <artifactId>hutool-all</artifactId>
+         </dependency>
+	</dependencies>
+</project>

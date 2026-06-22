@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- parent 指向 kunlun-common 聚合层（和core/mybatis一样的爹） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>kunlun-common</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>kunlun-common-security</artifactId>
+	<name>kunlun-common-security</name>
+	<description>安全基础 — JWT / SecurityContext / 认证常量</description>
+
+	<dependencies>
+		<!-- 依赖 core 模块 — 用 Result / IErrorCode / BizAssert 等 -->
+		<!-- version 不写，从父POM的dependencyManagement取 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-core</artifactId>
+		</dependency>
+
+		<!-- spring-boot-starter-web — 认证过滤器需要HTTP Header操作 -->
+		<!-- version 不写，从 Spring Boot parent 继承 -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+
+		<!-- JWT — Token签发/验证 -->
+		<!-- jjwt-api：编译时需要（Jwts/Claims/Keys等类） -->
+		<!-- version 不写，从父POM的dependencyManagement取 -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+		</dependency>
+
+		<!-- jjwt-impl：运行时需要（JWT签名/验证的实现） -->
+		<!-- scope=runtime → 编译时不需要，运行时才有 -->
+		<!-- version 不写，从父POM的dependencyManagement取 -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- jjwt-jackson：运行时需要（Claims的JSON序列化/反序列化） -->
+		<!-- scope=runtime → 编译时不需要，运行时才有 -->
+		<!-- version 不写，从父POM的dependencyManagement取 -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+	</dependencies>
+
+</project>

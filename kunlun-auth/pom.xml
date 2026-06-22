@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- ⚠️ 服务的 parent 指向 backend（不是聚合层 kunlun-common！它是独立服务） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>backend</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>kunlun-auth</artifactId>
+	<name>kunlun-auth</name>
+	<description>认证服务 — 登录/注册/JWT签发</description>
+
+	<dependencies>
+		<!-- ===== 6 个共享库（version 不写，从父 POM depMgmt 取） ===== -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-mybatis</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-cache</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-log</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-swagger</artifactId>
+		</dependency>
+		<!-- feign / event 本服务暂不用，按需再加 -->
+
+		<!-- ===== Spring Web（version 不写，Spring Boot 继承） ===== -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+
+		<!-- ===== MySQL 驱动（runtime，版本由 Spring Boot BOM 管） ===== -->
+		<dependency>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+	</dependencies>
+
+	<!-- ⚠️ 服务模块要打包成可执行 jar，必须加 spring-boot-maven-plugin（共享库不需要） -->
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

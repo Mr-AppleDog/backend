@@ -1,0 +1,3 @@
+com.kunlun.common.mybatis.config.MybatisPlusConfig
+com.kunlun.common.mybatis.config.TenantLineHandlerImpl
+com.kunlun.common.mybatis.config.AutoFillMetaObjectHandler
