@@ -11,6 +11,7 @@ import com.kunlun.auth.model.entity.RoleMenu;
 import com.kunlun.auth.model.entity.UserRole;
 import com.kunlun.auth.enums.AuthErrorCode;
 import com.kunlun.auth.mapper.RoleMapper;
+import com.kunlun.auth.converter.RoleConverter;
 import com.kunlun.auth.service.RoleMenuService;
 import com.kunlun.auth.service.RoleService;
 import com.kunlun.auth.service.UserRoleService;
@@ -43,10 +44,8 @@ public class RoleServiceImpl extends BaseServiceImpl<RoleMapper, Role> implement
         Role existing = getOne(QueryBuilder.build(criteria));
         BizAssert.isNull(existing, AuthErrorCode.ROLE_CODE_EXISTS);
 
-        Role role = new Role();
-        role.setRoleName(dto.getRoleName());
-        role.setRoleCode(dto.getRoleCode());
-        role.setRemark(dto.getRemark());
+        // Converter 同名字段拷贝，status 默认值由 Service 补（规则7）
+        Role role = RoleConverter.INSTANCE.toEntity(dto);
         role.setStatus(0);
 
         save(role);

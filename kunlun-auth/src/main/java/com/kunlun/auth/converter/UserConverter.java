@@ -1,0 +1,44 @@
+package com.kunlun.auth.converter;
+
+import com.kunlun.auth.model.dto.RegisterDTO;
+import com.kunlun.auth.model.entity.User;
+import com.kunlun.auth.model.vo.LoginVO;
+import com.kunlun.auth.model.vo.UserInfoVO;
+import com.kunlun.common.mybatis.converter.BaseConverter;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.factory.Mappers;
+
+/**
+ * 用户对象映射
+ *
+ * ⚠️ extends BaseConverter<RegisterDTO, User>
+ *    → toEntity/toDto/集合/partialUpdate/clone 已继承
+ *    → 本接口特有：toLoginVO + toUserInfoVO（User 有两种 VO，都子类自声明）
+ *
+ * ⚠️ 字段不同名用 @Mapping(source, target) 声明
+ * ⚠️ 非实体字段（token / roles / permissions）不在 Converter 处理 → Service 补
+ * ⚠️ 密码加密不在 Converter 处理 → Service 调完 Converter 再覆盖 password
+ */
+@Mapper
+public interface UserConverter extends BaseConverter<RegisterDTO, User> {
+
+    UserConverter INSTANCE = Mappers.getMapper(UserConverter.class);
+
+    /**
+     * 登录返回 VO — token 由 Service 补
+     * @Mapping(source = "id", target = "userId")      → User.id → LoginVO.userId
+     * @Mapping(source = "realName", target = "userName") → User.realName → LoginVO.userName
+     * token 字段不映射（source 没有对应）→ 默认 null → Service set
+     */
+    @Mapping(source = "id", target = "userId")
+    @Mapping(source = "realName", target = "userName")
+    LoginVO toLoginVO(User user);
+
+    /**
+     * 用户信息 VO — roles/permissions 由 Service 补
+     */
+    @Mapping(source = "id", target = "userId")
+    @Mapping(source = "realName", target = "userName")
+    UserInfoVO toUserInfoVO(User user);
+}

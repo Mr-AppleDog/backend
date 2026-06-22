@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.kunlun.base.constant.BaseConstant;
+import com.kunlun.base.converter.TenantConverter;
 import com.kunlun.base.enums.LicenseType;
 import com.kunlun.base.enums.SaasErrorCode;
 import com.kunlun.base.enums.TenantStatus;
@@ -45,20 +46,13 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
         Tenant existing = getOne(QueryBuilder.build(criteria));
         BizAssert.isNull(existing, SaasErrorCode.TENANT_CODE_EXISTS);
 
-        Tenant tenant = new Tenant();
-        tenant.setTenantName(dto.getTenantName());
-        tenant.setTenantCode(dto.getTenantCode());
-        tenant.setContactName(dto.getContactName());
-        tenant.setContactPhone(dto.getContactPhone());
-        tenant.setDomain(dto.getDomain());
+        // 改成：Converter 同名字段拷贝，业务默认值仍由 Service 补（规则7：业务逻辑留 Service）
+        Tenant tenant = TenantConverter.INSTANCE.toEntity(dto);
         tenant.setLicenseType(ObjectUtil.isNull(dto.getLicenseType()) ? LicenseType.TRIAL.getValue() : dto.getLicenseType());
         tenant.setStatus(TenantStatus.NORMAL.getValue());
         tenant.setMaxUsers(ObjectUtil.isNull(dto.getMaxUsers()) ? BaseConstant.DEFAULT_MAX_USERS : dto.getMaxUsers());
         tenant.setMaxOrgDepth(ObjectUtil.isNull(dto.getMaxOrgDepth()) ? BaseConstant.DEFAULT_MAX_ORG_DEPTH : dto.getMaxOrgDepth());
-        tenant.setRemark(dto.getRemark());
-
-        // 试用版 → 过期时间 = 创建后30天
-        // ⚠️ 标准版/高级版不设 expireTime → null = 永久有效（付费版按合同期，由平台手动续期）
+        // 试用版过期时间计算
         if (ObjectUtil.equal(tenant.getLicenseType(), LicenseType.TRIAL.getValue())) {
             tenant.setExpireTime(LocalDateTime.now().plusDays(BaseConstant.TRIAL_DAYS));
         }
@@ -73,41 +67,9 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
         BizAssert.notNull(tenant, SaasErrorCode.TENANT_NOT_FOUND);
 
         // ⚠️ tenantCode 不可改 → 更新时不接收 tenantCode → 不会覆盖
-        // 只更新非null字段 → 避免把已有值覆盖为null
-        if (ObjectUtil.isNotEmpty(dto.getTenantName())) {
-            tenant.setTenantName(dto.getTenantName());
-        }
-        if (ObjectUtil.isNotEmpty(dto.getContactName())) {
-            tenant.setContactName(dto.getContactName());
-        }
-        if (ObjectUtil.isNotEmpty(dto.getContactPhone())) {
-            tenant.setContactPhone(dto.getContactPhone());
-        }
-        if (ObjectUtil.isNotEmpty(dto.getDomain())) {
-            tenant.setDomain(dto.getDomain());
-        }
-        if (ObjectUtil.isNotNull(dto.getLicenseType())) {
-            tenant.setLicenseType(dto.getLicenseType());
-        }
-        if (ObjectUtil.isNotNull(dto.getMaxUsers())) {
-            tenant.setMaxUsers(dto.getMaxUsers());
-        }
-        if (ObjectUtil.isNotNull(dto.getMaxOrgDepth())) {
-            tenant.setMaxOrgDepth(dto.getMaxOrgDepth());
-        }
-        if (ObjectUtil.isNotEmpty(dto.getRemark())) {
-            tenant.setRemark(dto.getRemark());
-        }
-        if (ObjectUtil.isNotEmpty(dto.getLogo())) {
-            tenant.setLogo(dto.getLogo());
-        }
-        if (ObjectUtil.isNotNull(dto.getStatus())) {
-            tenant.setStatus(dto.getStatus());
-        }
-        // expireTime 现在是 LocalDateTime（DTO 用 @JsonFormat 反序列化），无需再 parse
-        if (ObjectUtil.isNotNull(dto.getExpireTime())) {
-            tenant.setExpireTime(dto.getExpireTime());
-        }
+        // 非空字段覆盖由 toUpdateEntity 一次完成（@BeanMapping IGNORE → null 跳过，保留原值）
+        // 行为差异：空串("")仍会覆盖（原 isNotEmpty 跳过空串，当前业务接受）
+        TenantConverter.INSTANCE.toUpdateEntity(dto, tenant);
 
         updateById(tenant);
     }
@@ -154,10 +116,8 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
         IPage<Tenant> page = new Page<>(pageNum, pageSize);
         IPage<Tenant> result = page(page, wrapper);
 
-        // Tenant → TenantVO（手动映射，未来可用 MapStruct）
-        List<TenantVO> voList = result.getRecords().stream()
-                .map(this::toTenantVO)
-                .toList();
+        // Tenant → TenantVO（用 Converter 集合版，省 stream）
+        List<TenantVO> voList = TenantConverter.INSTANCE.toVO(result.getRecords());
 
         return PageResult.of(voList, result.getTotal(), pageNum, pageSize);
     }
@@ -166,25 +126,6 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
     public TenantVO getTenantDetail(Long id) {
         Tenant tenant = getById(id);
         BizAssert.notNull(tenant, SaasErrorCode.TENANT_NOT_FOUND);
-        return toTenantVO(tenant);
-    }
-
-    private TenantVO toTenantVO(Tenant tenant) {
-        TenantVO vo = new TenantVO();
-        vo.setId(tenant.getId());
-        vo.setTenantName(tenant.getTenantName());
-        vo.setTenantCode(tenant.getTenantCode());
-        vo.setContactName(tenant.getContactName());
-        vo.setContactPhone(tenant.getContactPhone());
-        vo.setDomain(tenant.getDomain());
-        vo.setLicenseType(tenant.getLicenseType());
-        vo.setStatus(tenant.getStatus());
-        vo.setExpireTime(tenant.getExpireTime());
-        vo.setMaxUsers(tenant.getMaxUsers());
-        vo.setMaxOrgDepth(tenant.getMaxOrgDepth());
-        vo.setLogo(tenant.getLogo());
-        vo.setRemark(tenant.getRemark());
-        vo.setCreateTime(tenant.getCreateTime());
-        return vo;
+        return TenantConverter.INSTANCE.toVO(tenant);
     }
 }

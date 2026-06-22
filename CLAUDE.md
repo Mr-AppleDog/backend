@@ -114,6 +114,8 @@ com.kunlun.auth.model/
 ⚠️ 不该有第 5 种包：
   param 和 dto 本质相同（都是入参，都用 @Valid）→ 合在 dto 里
   不单独建 param 包 → 多一层名字但机制完全相同 → 过度拆分
+  Converter 不进 model → 是服务层设施，放 com.kunlun.xxx.converter（与 controller/service/mapper 平级）
+  基类 BaseConverter 在 kunlun-common-mybatis（和 BaseEntity/BaseCriteria 同模块）
 
 ⚠️ model 类不能散落在服务包外面：
   禁止 com.kunlun.auth.dto.RegisterDTO（dto 包直接挂在服务包下）
@@ -346,12 +348,61 @@ QueryBuilder 当前已支持的能力（别误以为不支持而手写）：
   @Query(type=...)  EQ / NE / LIKE / LIKE_LEFT / LIKE_RIGHT / BETWEEN / IN / GE / LE / GT / LT / IS_NULL / IS_NOT_NULL
   @QueryOrder       类注解，可重复 → ORDER BY（多字段排序写多个 @QueryOrder）
   → IN、IS_NOT_NULL、排序都已有，无需也不能在 wrapper 上手补
+```
+
+### 规则7：对象映射必须用 MapStruct，禁止手写逐字段 setter
+
+```
+禁止手写 vo.setXxx(e.getXxx()) 逐字段映射 → 用 MapStruct Converter 接口
+
+禁止：
+  ❌ TenantVO vo = new TenantVO();
+     vo.setId(tenant.getId());
+     vo.setTenantName(tenant.getTenantName());
+     // ... 一堆 setter
+  ❌ 更新场景一堆 if (isNotEmpty(dto.getXxx)) entity.setXxx(...) → 用 toUpdateEntity 一行覆盖
+
+允许：
+  ✅ TenantVO vo = TenantConverter.INSTANCE.toVO(tenant);
+  ✅ List<TenantVO> vos = TenantConverter.INSTANCE.toVO(tenantList);  // 集合版
+  ✅ TenantConverter.INSTANCE.toUpdateEntity(dto, tenant);          // 非空字段覆盖
+
+Converter 接口规范：
+  位置 → 各服务包下 converter/（com.kunlun.xxx.converter），与 controller/service/mapper 平级
+  基类 → extends BaseConverter<D, E>（kunlun-common-mybatis）
+         继承 toEntity/toDto + 集合版 + partialUpdate + clone/cloneList 共 7 个方法
+  命名 → XxxConverter（对应 Entity 名）— 不能叫 BaseMapper（与 MyBatis-Plus 撞名）
+  调用 → 静态单例 INSTANCE（每个子 Converter 自己声明，基类不写）
+  基类只管 DTO↔Entity → VO 转换由子类按场景自由声明（toVO / toTreeVO / toLoginVO ...）
+  更新场景 → DTO→Entity 用子类 toUpdateEntity(D, @MappingTarget E) + @BeanMapping(IGNORE)
+  字段映射 → 同名直接拷贝，不同名用 @Mapping(source, target) 声明
+  辅助逻辑 → @AfterMapping（映射后补字段，如初始化空 list）
+
+职责边界 — Converter 只做纯数据搬运，不做业务逻辑：
+  ✅ 同名字段拷贝、@Mapping 字段不同名、@AfterMapping 初始化、partialUpdate 非空覆盖
+  ❌ 密码加密（BCrypt）→ Service 调完 Converter 再覆盖 password
+  ❌ 默认值（status=0）→ @AfterMapping 或 Service 补
+  ❌ 计算字段（ancestors 按 parentId 算）→ Service 算完 set 进去
+  ❌ 聚合字段（roles/permissions 子查询）→ Service 查完 set 进 VO
+  ❌ 非实体字段（token 来自 JWT）→ Service 生成后 set
+
+基类 BaseConverter<D, E> 约束（MapStruct 机制）：
+  只绑 DTO↔Entity，不绑 VO（一个 Entity 多种 VO，绑进基类是伪复用）
+  BaseConverter 不加 @Mapper（只是方法声明契约，不生成实现）
+  BaseConverter 不写 INSTANCE（泛型接口，无法 getMapper）
+  → 子 Converter 各写 INSTANCE + @Mapper，继承的方法由子 Impl 实现
+
+原则：
+  Converter 无状态、无依赖 → 用 INSTANCE 静态调用，不注册成 Bean
+  某个 Converter 需注入其他 Bean 时 → 改 componentModel = "spring" + @Autowired
+  改 Entity/VO/DTO 字段 → Converter 自动跟进（同名无需改，不同名漏改编译期报错，类型安全）
+```
 
 ### 各模块单一职责
 
 ```
 kunlun-common-core          → 只管 Result / IErrorCode / 异常体系（API约定）
-kunlun-common-mybatis       → 只管 BaseEntity / BaseService / 租户拦截器 / 数据库常量 / 状态枚举
+kunlun-common-mybatis       → 只管 BaseEntity / BaseService / 租户拦截器 / 数据库常量 / 状态枚举 / BaseCriteria / QueryBuilder / BaseConverter
 kunlun-common-security      → 只管 JWT / ThreadLocal / 认证常量
 kunlun-common-cache         → 只管 Redis / 缓存常量
 kunlun-common-log           → 只管 @AuditLog / AOP
@@ -470,3 +521,4 @@ backend/
 | 2026-06-22 | 生成步骤17文档：QueryBuilder条件查询构建器（@Query注解 + QueryType枚举 + BaseCriteria<T>基类 + QueryBuilder.build(criteria)工具类 → 归kunlun-common-mybatis模块） |
 | 2026-06-22 | CLAUDE.md新增规则6：查询构建只能经 QueryBuilder.build() 单一入口；禁止裸构造 QueryWrapper + .eq() 链式，也禁止在返回的 wrapper 上手写 .in()/.orderBy()/.isNotNull()；不支持的场景须增强 QueryBuilder，不在调用处绕过 |
 | 2026-06-22 | 规则6补充：禁止 .select() 字段投影，查询必须返回完整 Entity，字段筛选交给 VO 层 |
+| 2026-06-22 | 步骤20：引入 MapStruct，新增规则7（对象映射必须用 Converter）；BaseConverter<D,E> 基类归 kunlun-common-mybatis（toEntity/toDto+集合+partialUpdate+clone）；父POM 加 maven-compiler-plugin annotationProcessorPaths（lombok→binding→mapstruct-processor）；4 个子 Converter 替换所有手写 setter 映射；TenantServiceImpl.updateTenant 9个if→toUpdateEntity |

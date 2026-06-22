@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.kunlun.auth.constant.AuthConstant;
+import com.kunlun.auth.converter.UserConverter;
 import com.kunlun.auth.model.criteria.UserCriteria;
 import com.kunlun.auth.model.dto.LoginDTO;
 import com.kunlun.auth.model.dto.RegisterDTO;
@@ -58,12 +59,10 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
         User existing = getOne(QueryBuilder.build(criteria));
         BizAssert.isNull(existing, AuthErrorCode.USERNAME_EXISTS);
 
-        User user = new User();
-        user.setUsername(dto.getUsername());
-        user.setPassword(BCrypt.hashpw(dto.getPassword()));
-        user.setRealName(dto.getRealName());
-        user.setPhone(dto.getPhone());
-        user.setStatus(0);
+        // Converter 同名字段拷贝，password 加密 + status 默认值由 Service 补（规则7）
+        User user = UserConverter.INSTANCE.toEntity(dto);
+        user.setPassword(BCrypt.hashpw(dto.getPassword()));   // 加密覆盖明文
+        user.setStatus(0);                                      // 默认值
 
         save(user);
         return user.getId();
@@ -107,11 +106,9 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
         // ===== 6. 签发 JWT =====
         String token = jwtUtil.generateToken(user.getId(), user.getRealName(), user.getTenantId());
 
-        LoginVO vo = new LoginVO();
+        // Converter 完成字段不同名映射，token 由 Service 补（规则7：非实体字段留 Service）
+        LoginVO vo = UserConverter.INSTANCE.toLoginVO(user);
         vo.setToken(token);
-        vo.setUserId(user.getId());
-        vo.setUserName(user.getRealName());
-        vo.setTenantId(user.getTenantId());
         return vo;
     }
 
@@ -164,11 +161,8 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
             permissions = List.of();
         }
 
-        UserInfoVO vo = new UserInfoVO();
-        vo.setUserId(user.getId());
-        vo.setUserName(user.getRealName());
-        vo.setTenantId(user.getTenantId());
-        vo.setLoginName(user.getUsername());
+        // Converter 完成字段不同名映射，roles/permissions 聚合字段由 Service 补（规则7）
+        UserInfoVO vo = UserConverter.INSTANCE.toUserInfoVO(user);
         vo.setRoles(roles.stream()
                 .map(Role::getRoleCode)
                 .toList());

@@ -41,6 +41,13 @@
 			<groupId>com.baomidou</groupId>
 			<artifactId>mybatis-plus-jsqlparser</artifactId>
 		</dependency>
+
+		<!-- MapStruct — BaseConverter 基类用其注解（@BeanMapping/@MappingTarget/DeepClone） -->
+		<!-- version 不写，从父POM的dependencyManagement取 -->
+		<dependency>
+			<groupId>org.mapstruct</groupId>
+			<artifactId>mapstruct</artifactId>
+		</dependency>
 	</dependencies>
 
 </project>

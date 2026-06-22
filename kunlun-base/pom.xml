@@ -54,6 +54,12 @@
 			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+
+		<!-- ===== MapStruct — DTO↔Entity↔VO 对象映射（编译期生成 Converter 实现） ===== -->
+		<dependency>
+			<groupId>org.mapstruct</groupId>
+			<artifactId>mapstruct</artifactId>
+		</dependency>
 	</dependencies>
 
 	<!-- ⚠️ 服务模块必须加 spring-boot-maven-plugin -->

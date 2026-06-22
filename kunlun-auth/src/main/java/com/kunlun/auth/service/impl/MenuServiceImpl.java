@@ -2,6 +2,7 @@ package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.kunlun.auth.converter.MenuConverter;
 import com.kunlun.auth.model.criteria.MenuCriteria;
 import com.kunlun.auth.model.criteria.RoleMenuCriteria;
 import com.kunlun.auth.model.dto.MenuCreateDTO;
@@ -19,7 +20,6 @@ import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -50,18 +50,10 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
             ancestors = parentMenu.getAncestors() + "," + parentMenu.getId();
         }
 
-        Menu menu = new Menu();
-        menu.setParentId(dto.getParentId());
-        menu.setAncestors(ancestors);
-        menu.setMenuName(dto.getMenuName());
-        menu.setMenuCode(dto.getMenuCode());
-        menu.setMenuType(dto.getMenuType());
-        menu.setPath(dto.getPath());
-        menu.setComponent(dto.getComponent());
-        menu.setIcon(dto.getIcon());
-        menu.setVisible(dto.getVisible());
-        menu.setStatus(0);
-        menu.setPermission(dto.getPermission());
+        // Converter 同名字段拷贝，ancestors/status 等业务字段由 Service 补（规则7）
+        Menu menu = MenuConverter.INSTANCE.toEntity(dto);
+        menu.setAncestors(ancestors);   // 计算字段 → Service 补
+        menu.setStatus(0);               // 默认值 → Service 补
 
         save(menu);
         return menu.getId();
@@ -79,7 +71,7 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
         }
 
         List<MenuTreeVO> voList = allMenus.stream()
-                .map(this::toMenuTreeVO)
+                .map(MenuConverter.INSTANCE::toTreeVO)
                 .toList();
 
         Map<Long, List<MenuTreeVO>> parentMap = voList.stream()
@@ -120,23 +112,6 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
     }
 
     // ===== 辅助方法 =====
-
-    private MenuTreeVO toMenuTreeVO(Menu menu) {
-        MenuTreeVO vo = new MenuTreeVO();
-        vo.setId(menu.getId());
-        vo.setParentId(menu.getParentId());
-        vo.setMenuName(menu.getMenuName());
-        vo.setMenuCode(menu.getMenuCode());
-        vo.setMenuType(menu.getMenuType());
-        vo.setPath(menu.getPath());
-        vo.setComponent(menu.getComponent());
-        vo.setIcon(menu.getIcon());
-        vo.setSort(menu.getSort());
-        vo.setVisible(menu.getVisible());
-        vo.setPermission(menu.getPermission());
-        vo.setChildren(new ArrayList<>());
-        return vo;
-    }
 
     private List<MenuTreeVO> buildTree(Map<Long, List<MenuTreeVO>> parentMap, Long parentId) {
         List<MenuTreeVO> children = parentMap.get(parentId);

@@ -2,6 +2,7 @@ package com.kunlun.auth.controller;
 
 import com.kunlun.auth.model.dto.MenuCreateDTO;
 import com.kunlun.auth.model.entity.Menu;
+import com.kunlun.auth.converter.MenuConverter;
 import com.kunlun.auth.model.vo.MenuTreeVO;
 import com.kunlun.auth.service.MenuService;
 import com.kunlun.common.core.response.Result;
@@ -37,17 +38,9 @@ public class MenuController {
     @AuditLog(module = "菜单", value = "更新菜单", type = OperationType.UPDATE)
     @PutMapping("/{id}")
     public Result<Void> updateMenu(@PathVariable Long id, @Valid @RequestBody MenuCreateDTO dto) {
-        Menu menu = new Menu();
+        // Converter 同名字段拷贝，路径参数 id 由 Controller 补（规则7：业务逻辑留调用处）
+        Menu menu = MenuConverter.INSTANCE.toEntity(dto);
         menu.setId(id);
-        menu.setParentId(dto.getParentId());
-        menu.setMenuName(dto.getMenuName());
-        menu.setMenuCode(dto.getMenuCode());
-        menu.setMenuType(dto.getMenuType());
-        menu.setPath(dto.getPath());
-        menu.setComponent(dto.getComponent());
-        menu.setIcon(dto.getIcon());
-        menu.setVisible(dto.getVisible());
-        menu.setPermission(dto.getPermission());
         menuService.updateById(menu);
         return Result.success();
     }

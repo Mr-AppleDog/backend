@@ -6,6 +6,7 @@ import com.kunlun.auth.model.dto.AssignRoleDTO;
 import com.kunlun.auth.model.dto.RoleCreateDTO;
 import com.kunlun.auth.model.entity.Role;
 import com.kunlun.auth.model.entity.RoleMenu;
+import com.kunlun.auth.converter.RoleConverter;
 import com.kunlun.auth.service.RoleMenuService;
 import com.kunlun.auth.service.RoleService;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
@@ -43,11 +44,9 @@ public class RoleController {
     @AuditLog(module = "角色", value = "更新角色", type = OperationType.UPDATE)
     @PutMapping("/{id}")
     public Result<Void> updateRole(@PathVariable Long id, @Valid @RequestBody RoleCreateDTO dto) {
-        Role role = new Role();
+        // Converter 同名字段拷贝，路径参数 id 由 Controller 补（规则7）
+        Role role = RoleConverter.INSTANCE.toEntity(dto);
         role.setId(id);
-        role.setRoleName(dto.getRoleName());
-        role.setRoleCode(dto.getRoleCode());
-        role.setRemark(dto.getRemark());
         roleService.updateById(role);
         return Result.success();
     }
