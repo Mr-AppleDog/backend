@@ -5,6 +5,8 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.kunlun.common.mybatis.annotation.Query;
+import com.kunlun.common.mybatis.annotation.QueryOrder;
+import com.kunlun.common.mybatis.annotation.QueryOrders;
 import com.kunlun.common.mybatis.enums.QueryType;
 
 import java.lang.reflect.Field;
@@ -124,6 +126,16 @@ public class QueryBuilder {
                         wrapper.le(column, val);
                     }
                 }
+            }
+        }
+
+        // 4. 拼 ORDER BY — 从 @QueryOrder 类注解读取排序规则
+        QueryOrder[] orders = criteria.getClass().getAnnotationsByType(QueryOrder.class);
+        for (QueryOrder order : orders) {
+            if (order.desc()) {
+                wrapper.orderByDesc(order.column());
+            } else {
+                wrapper.orderByAsc(order.column());
             }
         }
 

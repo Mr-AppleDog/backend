@@ -88,6 +88,48 @@
 ⚠️ 注意：不要写成 com.kunlun.kunlun（重复），正确是 com.kunlun
 ```
 
+### 服务模块 model 包规范
+
+```
+每个服务模块的 model 类按职责分 4 个子包，放在 model/ 下：
+
+com.kunlun.auth.model/
+├── entity/     ← 持久化模型（extends BaseEntity, @TableName, ORM注解）
+│   └── User
+├── dto/        ← 操作入参（创建/修改 → @Valid + @NotBlank 校验）
+│   ├── RegisterDTO
+│   └── RoleCreateDTO
+├── criteria/   ← 查询入参（列表/搜索 → @Query 自动拼条件）
+│   └── UserCriteria extends BaseCriteria<User>
+└── vo/         ← 输出响应（给前端看，筛选字段）
+│   ├── LoginVO
+│   └ UserInfoVO
+
+4 包职责对照：
+  entity   → "数据和数据库对应"  → 只有 @TableName/@TableId 等 ORM 注解
+  dto      → "前端告诉后端做什么" → @Valid + @NotBlank/@Size 校验注解
+  criteria → "前端告诉后端查什么" → @Query(type=EQ/LIKE/BETWEEN) 自动拼条件
+  vo       → "后端告诉前端结果"  → 无校验注解，可有 @JsonIgnore 筛选字段
+
+⚠️ 不该有第 5 种包：
+  param 和 dto 本质相同（都是入参，都用 @Valid）→ 合在 dto 里
+  不单独建 param 包 → 多一层名字但机制完全相同 → 过度拆分
+
+⚠️ model 类不能散落在服务包外面：
+  禁止 com.kunlun.auth.dto.RegisterDTO（dto 包直接挂在服务包下）
+  正确 com.kunlun.auth.model.dto.RegisterDTO（model 包统一管理）
+
+⚠️ 每个 model 类只属于一个子包：
+  User 只在 entity/，RegisterDTO 只在 dto/，UserCriteria 只在 criteria/
+  禁止同一个类出现在多个子包 → 职责唯一
+
+⚠️ entity 里不放校验注解和查询注解：
+  Entity 是纯持久化模型 → 只管"数据是什么"
+  校验注解 → 放 dto（操作入参）
+  查询注解 → 放 criteria（查询入参）
+  Entity 上只有 ORM 注解（@TableName, @TableId, @TableField, @TableLogic）
+```
+
 ---
 
 ## POM 规范
@@ -378,3 +420,6 @@ backend/
 | 2026-06-18 | 服务命名统一 kunlun-*（废弃 campus-*）：kunlun-auth/base/platform/gateway/server |
 | 2026-06-22 | 架构修正：Root POM补kunlun-common-core dependencyManagement；ResultCode INTERNAL_ERROR改为501；HEADER_TENANT_ID移到MybatisConstant；sys_tenant提取为IGNORE_TENANT_TABLE常量；SecurityContext改InheritableThreadLocal；core web依赖改optional；8共享模块加AutoConfiguration.imports；doc/ 6文档合并为架构总览.md；step-04旧版标注废弃；doc/加README.md索引 |
 | 2026-06-22 | 执行步骤14：建kunlun-auth认证服务（AuthController/UserService/AuthFilter/AuthErrorCode/BCrypt密码加密/JWT签发）；Root POM加kunlun-auth module；启动类用@MapperScan不再需要@ComponentScan（靠AutoConfiguration.imports） |
+| 2026-06-22 | 执行步骤15：参数校验框架（core加validation optional + ValidationExceptionHandler + LoginDTO/RegisterDTO加校验注解 + AuthController加@Valid） |
+| 2026-06-22 | CLAUDE.md新增规则：服务模块model包规范（model/entity/dto/criteria/vo四包，entity不放校验/查询注解） |
+| 2026-06-22 | 生成步骤17文档：QueryBuilder条件查询构建器（@Query注解 + QueryType枚举 + BaseCriteria<T>基类 + QueryBuilder.build(criteria)工具类 → 归kunlun-common-mybatis模块） |

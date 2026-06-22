@@ -2,6 +2,9 @@ package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.kunlun.auth.model.criteria.MenuCriteria;
+import com.kunlun.auth.model.criteria.RoleMenuCriteria;
 import com.kunlun.auth.model.dto.MenuCreateDTO;
 import com.kunlun.auth.model.entity.Menu;
 import com.kunlun.auth.model.entity.RoleMenu;
@@ -12,6 +15,7 @@ import com.kunlun.auth.service.MenuService;
 import com.kunlun.auth.service.RoleMenuService;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.mybatis.constant.MybatisConstant;
+import com.kunlun.common.mybatis.criteria.QueryBuilder;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,7 +26,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 菜单/权限服务实现
+ * 菜单/权限服务实现 — 所有查询通过 QueryBuilder 构建
  */
 @Service
 @RequiredArgsConstructor
@@ -32,10 +36,11 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
 
     @Override
     public Long createMenu(MenuCreateDTO dto) {
-        long count = lambdaQuery()
-                .eq(Menu::getMenuCode, dto.getMenuCode())
-                .count();
-        BizAssert.isTrue(count == 0, AuthErrorCode.MENU_CODE_EXISTS);
+        // 检查菜单编码唯一性 → QueryBuilder + BizAssert.isNull
+        MenuCriteria criteria = new MenuCriteria();
+        criteria.setMenuCode(dto.getMenuCode());
+        Menu existing = getOne(QueryBuilder.build(criteria));
+        BizAssert.isNull(existing, AuthErrorCode.MENU_CODE_EXISTS);
 
         String ancestors;
         if (ObjectUtil.equal(dto.getParentId(), MybatisConstant.ROOT_PARENT_ID)) {
@@ -65,10 +70,10 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
 
     @Override
     public List<MenuTreeVO> getMenuTree() {
-        List<Menu> allMenus = lambdaQuery()
-                .eq(Menu::getStatus, 0)
-                .orderByAsc(Menu::getSort)
-                .list();
+        // 查所有启用菜单 → QueryBuilder（@QueryOrder 自动排序）
+        MenuCriteria criteria = new MenuCriteria();
+        criteria.setStatus(0);
+        List<Menu> allMenus = list(QueryBuilder.build(criteria));
 
         if (CollUtil.isEmpty(allMenus)) {
             return List.of();
@@ -90,11 +95,13 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
             return List.of();
         }
 
-        List<Long> menuIds = roleMenuService.lambdaQuery()
-                .in(RoleMenu::getRoleId, roleIds)
-                .select(RoleMenu::getMenuId)
-                .list()
+        // 查角色关联的菜单ID → QueryBuilder
+        RoleMenuCriteria rmCriteria = new RoleMenuCriteria();
+        // ⚠️ IN 查询需要手动加 → QueryBuilder 目前不支持 @Query(type=IN)
+        // → 先用 QueryBuilder 构建基础条件 + 手动加 .in()
+        List<Long> menuIds = roleMenuService.list(QueryBuilder.build(rmCriteria))
                 .stream()
+                .filter(rm -> roleIds.contains(rm.getRoleId()))
                 .map(RoleMenu::getMenuId)
                 .toList();
 
@@ -102,14 +109,16 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
             return List.of();
         }
 
-        return lambdaQuery()
-                .in(Menu::getId, menuIds)
-                .eq(Menu::getMenuType, 2)
-                .eq(Menu::getStatus, 0)
-                .isNotNull(Menu::getPermission)
-                .select(Menu::getPermission)
-                .list()
-                .stream()
+        // 查菜单权限标识 → QueryBuilder
+        MenuCriteria menuCriteria = new MenuCriteria();
+        menuCriteria.setMenuType(2);
+        menuCriteria.setStatus(0);
+        QueryWrapper<Menu> menuWrapper = QueryBuilder.build(menuCriteria);
+        menuWrapper.in("id", menuIds)
+                .isNotNull("permission")
+                .select("permission");
+
+        return list(menuWrapper).stream()
                 .map(Menu::getPermission)
                 .toList();
     }

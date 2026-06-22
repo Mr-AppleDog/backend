@@ -10,18 +10,19 @@ import com.kunlun.common.core.response.IErrorCode;
  *
  * ⚠️ 规则3（零魔法值）：业务里所有认证相关错误都用这里的枚举，禁止裸字符串
  *
- * 1001-1006：用户/登录/Token 相关（步骤14定义）
+ * 1001-1007：用户/登录/Token/锁定 相关（步骤14定义 + 步骤18新增）
  * 1030-1099：角色/菜单/权限 相关（步骤16新增）
  */
 public enum AuthErrorCode implements IErrorCode {
 
-    // ===== 用户/登录/Token 错误码 1001-1006（步骤14定义） =====
+    // ===== 用户/登录/Token/锁定 错误码 1001-1007 =====
     USER_NOT_FOUND(1001, "用户不存在"),
     USERNAME_EXISTS(1002, "用户名已存在"),
     USERNAME_OR_PASSWORD_WRONG(1003, "用户名或密码错误"),
     ACCOUNT_DISABLED(1004, "账号已禁用"),
     TOKEN_INVALID(1005, "Token 无效或已过期"),
     UNAUTHORIZED(1006, "未登录或登录已失效"),
+    ACCOUNT_LOCKED(1007, "账号已锁定，请30分钟后重试"),
 
     // ===== 角色 错误码 1030-1039 =====
     ROLE_NOT_FOUND(1030, "角色不存在"),

@@ -24,6 +24,19 @@ public class BizAssert {
     }
 
     /**
+     * 断言对象为null — 和 notNull() 对称
+     * 用法：BizAssert.isNull(existing, SaasErrorCode.TENANT_CODE_EXISTS)
+     *   → existing 不为 null → 说明已被占用 → 抛异常
+     *
+     * ⚠️ 规则4（禁止手写判空）：
+     *   ❌ if (existing != null) { throw ... }      ← 手写判空
+     *   ✅ BizAssert.isNull(existing, errorCode)     ← Hutool 工具类封装
+     */
+    public static void isNull(Object obj, IErrorCode errorCode) {
+        isTrue(ObjectUtil.isNull(obj), errorCode);
+    }
+
+    /**
      * 断言字符串不为空（null、""、"   "都算空）
      * 默认码：BAD_REQUEST（400） — 参数为空是客户端错误
      *

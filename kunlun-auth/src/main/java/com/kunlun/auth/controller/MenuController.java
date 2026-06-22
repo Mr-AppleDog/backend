@@ -33,6 +33,33 @@ public class MenuController {
         return Result.success(menuService.createMenu(dto));
     }
 
+    @Operation(summary = "更新菜单/权限")
+    @AuditLog(module = "菜单", value = "更新菜单", type = OperationType.UPDATE)
+    @PutMapping("/{id}")
+    public Result<Void> updateMenu(@PathVariable Long id, @Valid @RequestBody MenuCreateDTO dto) {
+        Menu menu = new Menu();
+        menu.setId(id);
+        menu.setParentId(dto.getParentId());
+        menu.setMenuName(dto.getMenuName());
+        menu.setMenuCode(dto.getMenuCode());
+        menu.setMenuType(dto.getMenuType());
+        menu.setPath(dto.getPath());
+        menu.setComponent(dto.getComponent());
+        menu.setIcon(dto.getIcon());
+        menu.setVisible(dto.getVisible());
+        menu.setPermission(dto.getPermission());
+        menuService.updateById(menu);
+        return Result.success();
+    }
+
+    @Operation(summary = "删除菜单/权限")
+    @AuditLog(module = "菜单", value = "删除菜单", type = OperationType.DELETE)
+    @DeleteMapping("/{id}")
+    public Result<Void> deleteMenu(@PathVariable Long id) {
+        menuService.removeById(id);
+        return Result.success();
+    }
+
     @Operation(summary = "查询菜单详情")
     @GetMapping("/{id}")
     public Result<Menu> getMenu(@PathVariable Long id) {

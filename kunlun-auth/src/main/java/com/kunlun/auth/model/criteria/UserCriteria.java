@@ -1,6 +1,7 @@
 package com.kunlun.auth.model.criteria;
 
 import com.kunlun.common.mybatis.annotation.Query;
+import com.kunlun.common.mybatis.annotation.QueryOrder;
 import com.kunlun.common.mybatis.criteria.BaseCriteria;
 import com.kunlun.common.mybatis.enums.QueryType;
 import com.kunlun.auth.model.entity.User;
@@ -24,6 +25,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
+@QueryOrder(column = "create_time", desc = true)
 public class UserCriteria extends BaseCriteria<User> {
 
     /** 状态精确匹配 */
