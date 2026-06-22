@@ -1,4 +1,4 @@
-package com.kunlun.auth.entity;
+package com.kunlun.auth.model.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonIgnore;

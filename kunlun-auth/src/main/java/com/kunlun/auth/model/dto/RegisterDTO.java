@@ -1,4 +1,4 @@
-package com.kunlun.auth.dto;
+package com.kunlun.auth.model.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

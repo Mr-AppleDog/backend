@@ -1,4 +1,4 @@
-package com.kunlun.auth.vo;
+package com.kunlun.auth.model.vo;
 
 import lombok.Data;
 

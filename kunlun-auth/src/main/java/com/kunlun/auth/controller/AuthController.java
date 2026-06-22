@@ -1,9 +1,9 @@
 package com.kunlun.auth.controller;
 
-import com.kunlun.auth.dto.LoginDTO;
-import com.kunlun.auth.dto.RegisterDTO;
+import com.kunlun.auth.model.dto.LoginDTO;
+import com.kunlun.auth.model.dto.RegisterDTO;
 import com.kunlun.auth.service.UserService;
-import com.kunlun.auth.vo.LoginVO;
+import com.kunlun.auth.model.vo.LoginVO;
 import com.kunlun.common.core.response.Result;
 import com.kunlun.common.log.annotation.AuditLog;
 import com.kunlun.common.log.enums.OperationType;

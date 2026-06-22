@@ -1,14 +1,16 @@
 package com.kunlun.auth.service;
 
-import com.kunlun.auth.dto.LoginDTO;
-import com.kunlun.auth.dto.RegisterDTO;
-import com.kunlun.auth.entity.User;
-import com.kunlun.auth.vo.LoginVO;
+import com.kunlun.auth.model.criteria.UserCriteria;
+import com.kunlun.auth.model.dto.LoginDTO;
+import com.kunlun.auth.model.dto.RegisterDTO;
+import com.kunlun.auth.model.entity.User;
+import com.kunlun.auth.model.vo.LoginVO;
+import com.kunlun.common.core.response.PageResult;
 import com.kunlun.common.mybatis.service.BaseService;
 
 /**
  * 用户服务接口 — extends BaseService<User> 自动拥有 CRUD 方法
- * 业务方法（注册/登录）在这里声明
+ * 业务方法（注册/登录/列表查询）在这里声明
  */
 public interface UserService extends BaseService<User> {
 
@@ -17,4 +19,7 @@ public interface UserService extends BaseService<User> {
 
     /** 登录 — 返回 Token + 用户信息 */
     LoginVO login(LoginDTO dto);
+
+    /** 用户列表查询 — Criteria + 分页 */
+    PageResult<User> listUsers(UserCriteria criteria, int pageNum, int pageSize);
 }

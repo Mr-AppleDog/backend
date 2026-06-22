@@ -1,7 +1,7 @@
 package com.kunlun.auth.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.kunlun.auth.entity.User;
+import com.kunlun.auth.model.entity.User;
 import org.apache.ibatis.annotations.Mapper;
 
 /**

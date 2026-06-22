@@ -1,14 +1,20 @@
 package com.kunlun.auth.service.impl;
 
 import cn.hutool.crypto.digest.BCrypt;
-import com.kunlun.auth.dto.LoginDTO;
-import com.kunlun.auth.dto.RegisterDTO;
-import com.kunlun.auth.entity.User;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.kunlun.auth.model.criteria.UserCriteria;
+import com.kunlun.auth.model.dto.LoginDTO;
+import com.kunlun.auth.model.dto.RegisterDTO;
+import com.kunlun.auth.model.entity.User;
 import com.kunlun.auth.enums.AuthErrorCode;
 import com.kunlun.auth.mapper.UserMapper;
+import com.kunlun.auth.model.vo.LoginVO;
 import com.kunlun.auth.service.UserService;
-import com.kunlun.auth.vo.LoginVO;
 import com.kunlun.common.core.exception.BizAssert;
+import com.kunlun.common.core.response.PageResult;
+import com.kunlun.common.mybatis.criteria.QueryBuilder;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import com.kunlun.common.security.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -87,5 +93,22 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
         vo.setUserName(user.getRealName());
         vo.setTenantId(user.getTenantId());
         return vo;
+    }
+
+    /**
+     * 用户列表查询 — QueryBuilder 一行代码生成 QueryWrapper
+     */
+    @Override
+    public PageResult<User> listUsers(UserCriteria criteria, int pageNum, int pageSize) {
+        // QueryBuilder 一行代码生成 QueryWrapper
+        QueryWrapper<User> wrapper = QueryBuilder.build(criteria);
+        // 默认按创建时间倒序
+        wrapper.orderByDesc("create_time");
+
+        // 分页查询
+        IPage<User> page = new Page<>(pageNum, pageSize);
+        IPage<User> result = page(page, wrapper);
+
+        return PageResult.of(result.getRecords(), result.getTotal(), pageNum, pageSize);
     }
 }
