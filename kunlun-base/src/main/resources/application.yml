@@ -1,0 +1,31 @@
+server:
+  port: 8082                          # auth=8081, base=8082
+
+spring:
+  application:
+    name: kunlun-base
+  datasource:
+    url: jdbc:mysql://localhost:3306/kunlun?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+knife4j:
+  enable: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+  packages-to-scan: com.kunlun.base.controller
+  default-flat-param-object: true

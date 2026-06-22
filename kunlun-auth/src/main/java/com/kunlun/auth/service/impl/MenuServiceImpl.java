@@ -2,7 +2,6 @@ package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.kunlun.auth.model.criteria.MenuCriteria;
 import com.kunlun.auth.model.criteria.RoleMenuCriteria;
 import com.kunlun.auth.model.dto.MenuCreateDTO;
@@ -95,13 +94,11 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
             return List.of();
         }
 
-        // 查角色关联的菜单ID → QueryBuilder
+        // 查角色关联的菜单ID → QueryBuilder（roleIds 作为 IN 条件下推到 SQL，不查全表再内存 filter）
         RoleMenuCriteria rmCriteria = new RoleMenuCriteria();
-        // ⚠️ IN 查询需要手动加 → QueryBuilder 目前不支持 @Query(type=IN)
-        // → 先用 QueryBuilder 构建基础条件 + 手动加 .in()
+        rmCriteria.setRoleIds(roleIds);
         List<Long> menuIds = roleMenuService.list(QueryBuilder.build(rmCriteria))
                 .stream()
-                .filter(rm -> roleIds.contains(rm.getRoleId()))
                 .map(RoleMenu::getMenuId)
                 .toList();
 
@@ -109,16 +106,15 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
             return List.of();
         }
 
-        // 查菜单权限标识 → QueryBuilder
+        // 查菜单权限标识 → QueryBuilder（ids 用 IN，hasPermission 用 IS_NOT_NULL）
+        // ⚠️ 规则6：查询返回完整 Entity，不 .select() 投影 → 取 permission 字段在内存里完成
         MenuCriteria menuCriteria = new MenuCriteria();
         menuCriteria.setMenuType(2);
         menuCriteria.setStatus(0);
-        QueryWrapper<Menu> menuWrapper = QueryBuilder.build(menuCriteria);
-        menuWrapper.in("id", menuIds)
-                .isNotNull("permission")
-                .select("permission");
+        menuCriteria.setIds(menuIds);
+        menuCriteria.setHasPermission(true);
 
-        return list(menuWrapper).stream()
+        return list(QueryBuilder.build(menuCriteria)).stream()
                 .map(Menu::getPermission)
                 .toList();
     }

@@ -302,6 +302,51 @@ IErrorCode 接口（统一契约）
     只有 Result / IErrorCode / ResultCode / 异常体系
 ```
 
+### 规则6：查询构建只能经 QueryBuilder 这一个入口，禁止裸构造 QueryWrapper
+
+```
+原生 MyBatis-Plus 的查询条件构建（QueryWrapper / LambdaQueryWrapper / UpdateWrapper）
+在业务层（Service/Controller）只有一个合法入口：QueryBuilder.build(criteria)
+所有条件、排序都通过 Criteria 的 @Query / @QueryOrder 注解声明 → QueryBuilder 统一生成
+
+禁止（裸构造 + 字符串字段名链式，无论拼几个条件）：
+  ❌ getOne(new QueryWrapper<Tenant>().eq("tenant_code", dto.getTenantCode()))
+  ❌ list(new LambdaQueryWrapper<User>().eq(User::getUsername, name))
+  ❌ remove(new QueryWrapper<RoleMenu>().eq("role_id", roleId))
+
+禁止（在 QueryBuilder 返回的 wrapper 上手写条件/排序绕过注解）：
+  ❌ QueryWrapper<Menu> w = QueryBuilder.build(criteria);
+     w.in("id", menuIds);            // 应在 Criteria 加 @Query(type=IN) 字段
+     w.isNotNull("permission");      // 应在 Criteria 加 @Query(type=IS_NOT_NULL) 字段
+     w.orderByDesc("create_time");    // 应在 Criteria 类上加 @QueryOrder 注解
+     list(w);
+
+禁止（字段投影 .select() — 查询必须返回完整 Entity）：
+  ❌ wrapper.select("permission");   // 只查一列 → Entity 其他字段全 null，是"半个 Entity"
+  ❌ wrapper.select("id", "name");   // 同理
+  原因：Entity 是表的完整映射，查出来就该是整行，不该出现缺字段的半成品对象
+        字段筛选是表现层职责 → 由 VO 负责（model/vo 包"后端告诉前端结果，筛选字段"）
+        查回完整 Entity → 在 VO 转换时挑字段，不在 SQL 层 .select() 挑
+  ✅ List<Menu> menus = list(QueryBuilder.build(criteria));  // 查回完整 Entity
+     menus.stream().map(Menu::getPermission).collect(...); // 需要哪个字段直接取
+
+唯一允许（先建 Criteria → 交给 QueryBuilder → 直接用返回的 wrapper 查）：
+  ✅ TenantCriteria criteria = new TenantCriteria();
+     criteria.setTenantCode(dto.getTenantCode());
+     getOne(QueryBuilder.build(criteria));
+
+原则：
+  字段名只出现在 Entity 的 @TableName/@TableField 和 Criteria 的 @Query 注解里
+  Service/Controller 不出现任何 .eq("字段名",...) / .in("字段名",...) / .orderByXxx("字段名") / .select("字段名") 调用
+  需要新查询条件 → 在对应 Criteria 加字段 + @Query 注解，不在调用处硬编码
+  QueryBuilder 不支持的场景 → 修改/增强 QueryBuilder，禁止在调用处手写 wrapper 链式绕过
+  查询返回必须是完整 Entity → 禁止 .select() 字段投影，字段筛选交给 VO 层
+
+QueryBuilder 当前已支持的能力（别误以为不支持而手写）：
+  @Query(type=...)  EQ / NE / LIKE / LIKE_LEFT / LIKE_RIGHT / BETWEEN / IN / GE / LE / GT / LT / IS_NULL / IS_NOT_NULL
+  @QueryOrder       类注解，可重复 → ORDER BY（多字段排序写多个 @QueryOrder）
+  → IN、IS_NOT_NULL、排序都已有，无需也不能在 wrapper 上手补
+
 ### 各模块单一职责
 
 ```
@@ -423,3 +468,5 @@ backend/
 | 2026-06-22 | 执行步骤15：参数校验框架（core加validation optional + ValidationExceptionHandler + LoginDTO/RegisterDTO加校验注解 + AuthController加@Valid） |
 | 2026-06-22 | CLAUDE.md新增规则：服务模块model包规范（model/entity/dto/criteria/vo四包，entity不放校验/查询注解） |
 | 2026-06-22 | 生成步骤17文档：QueryBuilder条件查询构建器（@Query注解 + QueryType枚举 + BaseCriteria<T>基类 + QueryBuilder.build(criteria)工具类 → 归kunlun-common-mybatis模块） |
+| 2026-06-22 | CLAUDE.md新增规则6：查询构建只能经 QueryBuilder.build() 单一入口；禁止裸构造 QueryWrapper + .eq() 链式，也禁止在返回的 wrapper 上手写 .in()/.orderBy()/.isNotNull()；不支持的场景须增强 QueryBuilder，不在调用处绕过 |
+| 2026-06-22 | 规则6补充：禁止 .select() 字段投影，查询必须返回完整 Entity，字段筛选交给 VO 层 |

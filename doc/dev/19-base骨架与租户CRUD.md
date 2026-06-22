@@ -4,6 +4,12 @@
 > 完成标志：`mvn compile` 编译通过 + Tenant CRUD 接口可访问（Swagger 可见）
 > 归属模块：`kunlun-base`（SaaS 核心服务 — 租户/组织/字典/配置/数据权限）
 
+> 📝 **修订记录（2026-06-22）**：
+> - 编译错误：Tenant 补 `TableField` import；TenantServiceImpl 补 `java.util.List` import；3.1 节 isNull 已在步骤18加入（重复定义会报 duplicate method）→ 改为"无需修改 BizAssert"。
+> - 逻辑修正：suspendTenant 错误码语义（过期租户不再误报"已暂停"）→ 拆 `isFalse(SUSPENDED)` + `isTrue(NORMAL)` + 新增 `TENANT_STATUS_INVALID(1105)`；resumeTenant 用 `isTrue(未过期)` 取代 `isTrue(false,...)` 反模式。
+> - 健壮性：`TenantUpdateDTO.expireTime` 由 String 改为 `LocalDateTime` + `@JsonFormat`，避免格式不符时直接 500。
+> - 补说明：唯一键 `uk_tenant_code` 与逻辑删除的陷阱（本步无删除接口故安全，加删除接口时须处理）；删除 3.21 过时的"list+filter"注释；明确非 TRIAL 许可证 `expireTime=null`=永久有效。
+
 ---
 
 ## 1. 本步骤做什么
@@ -18,7 +24,7 @@
 
 解决后：
   ✅ sys_tenant 表存在 → 租户拦截器正常工作 → 多租户体系真正生效
-  ✅ 平台管理员可以 CRUD 租户 → 开通新学校、暂停/过期管理
+  ✅ 平台管理员可以管理租户（创建/更新/暂停/恢复，不提供硬删除）→ 开通新学校、暂停/过期管理
   ✅ kunlun-base 服务骨架就位 → 后续步骤（Org/Dict/Config）在此基础上渐进添加
 
 目录结构变化：
@@ -27,7 +33,7 @@ backend/
 ├── pom.xml                                   ← 修改：加 <module>kunlun-base</module>
 ├── kunlun-common/
 │   └── kunlun-common-core/
-│       └── BizAssert.java                     ← 修改：新增 isNull() 方法
+│       └── BizAssert.java                     ← 本步不改（isNull 已在步骤18加入）
 ├── kunlun-base/                               ← 新增：整个服务模块
 │   ├── pom.xml                                ← 新增：服务模块 POM
 │   └── src/
@@ -101,27 +107,20 @@ backend/
 
 ## 3. 每个文件的完整代码
 
-### 3.1 BizAssert.java — 新增 isNull() 方法
+### 3.1 BizAssert.java — 本步无需修改（isNull 已在步骤18加入）
 
-> 唯一性检查需要 `isNull()` → 和现有的 `notNull()` 对称
-> `isNull(obj, errorCode)` = "断言对象必须为null → 不为null就抛异常" → 正好用于"编码不能重复"
-
-```java
-// 在 BizAssert.java 的 notNull() 方法后面，新增：
-
-/**
- * 断言对象为null — 和 notNull() 对称
- * 用法：BizAssert.isNull(existing, SaasErrorCode.TENANT_CODE_EXISTS)
- *   → existing 不为 null → 说明编码已被占用 → 抛异常
- *
- * ⚠️ 规则4（禁止手写判空）：
- *   ❌ if (existing != null) { throw ... }      ← 手写判空
- *   ✅ BizAssert.isNull(existing, errorCode)     ← Hutool 工具类封装
- */
-public static void isNull(Object obj, IErrorCode errorCode) {
-    isTrue(ObjectUtil.isNull(obj), errorCode);
-}
-```
+> ⚠️ 初稿曾计划在本步给 `BizAssert` 新增 `isNull()` 方法用于唯一性检查。
+> 但 `isNull()` 在**步骤18**（commit 2077fef，登录防暴力破解）就已经加进去了，
+> 且注释里举的例子就是 `SaasErrorCode.TENANT_CODE_EXISTS` —— 和本步用法完全一致。
+> → 照初稿再加一遍会产生 **duplicate method 编译错误**。
+> → 本步直接复用现有的 `BizAssert.isNull(existing, errorCode)`，**不动 BizAssert**。
+>
+> 本步用到的断言方法（均已存在，无需新增）：
+>   - `BizAssert.isNull(existing, TENANT_CODE_EXISTS)` — 编码未被占用（existing 为 null 才通过）
+>   - `BizAssert.notNull(tenant, TENANT_NOT_FOUND)` — 租户存在
+>   - `BizAssert.isFalse(suspended, TENANT_SUSPENDED)` — 已暂停则不重复暂停
+>   - `BizAssert.isTrue(normal, TENANT_STATUS_INVALID)` — 仅 NORMAL 可暂停
+>   - `BizAssert.isTrue(未过期, TENANT_EXPIRED)` — 恢复前校验未过期
 
 ### 3.2 根 pom.xml — 加 kunlun-base 模块
 
@@ -423,6 +422,7 @@ public enum SaasErrorCode implements IErrorCode {
     TENANT_SUSPENDED(1102, "租户已暂停"),
     TENANT_EXPIRED(1103, "租户已过期"),
     TENANT_USER_QUOTA_EXCEEDED(1104, "租户用户数已达上限"),
+    TENANT_STATUS_INVALID(1105, "租户状态异常，无法操作"),
 
     ;
 
@@ -528,6 +528,7 @@ public class SaasExceptionHandler {
 ```java
 package com.kunlun.base.model.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.kunlun.base.enums.LicenseType;
 import com.kunlun.base.enums.TenantStatus;
@@ -672,9 +673,12 @@ public class TenantCreateDTO {
 ```java
 package com.kunlun.base.model.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+
+import java.time.LocalDateTime;
 
 /**
  * 租户更新 DTO — 平台管理员修改租户信息
@@ -716,8 +720,9 @@ public class TenantUpdateDTO {
     /** 组织层级配额 */
     private Integer maxOrgDepth;
 
-    /** 过期时间 */
-    private String expireTime;
+    /** 过期时间 — JSON 格式 yyyy-MM-dd HH:mm:ss */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime expireTime;
 
     /** 备注 */
     private String remark;
@@ -889,6 +894,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 租户服务实现
@@ -923,6 +929,7 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
         tenant.setRemark(dto.getRemark());
 
         // 试用版 → 过期时间 = 创建后30天
+        // ⚠️ 标准版/高级版不设 expireTime → null = 永久有效（付费版按合同期，由平台手动续期）
         if (ObjectUtil.equal(tenant.getLicenseType(), LicenseType.TRIAL.getValue())) {
             tenant.setExpireTime(LocalDateTime.now().plusDays(BaseConstant.TRIAL_DAYS));
         }
@@ -968,8 +975,9 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
         if (ObjectUtil.isNotNull(dto.getStatus())) {
             tenant.setStatus(dto.getStatus());
         }
-        if (ObjectUtil.isNotEmpty(dto.getExpireTime())) {
-            tenant.setExpireTime(LocalDateTime.parse(dto.getExpireTime()));
+        // expireTime 现在是 LocalDateTime（DTO 用 @JsonFormat 反序列化），无需再 parse
+        if (ObjectUtil.isNotNull(dto.getExpireTime())) {
+            tenant.setExpireTime(dto.getExpireTime());
         }
 
         updateById(tenant);
@@ -979,8 +987,14 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
     public void suspendTenant(Long tenantId) {
         Tenant tenant = getById(tenantId);
         BizAssert.notNull(tenant, SaasErrorCode.TENANT_NOT_FOUND);
-        BizAssert.isTrue(ObjectUtil.equal(tenant.getStatus(), TenantStatus.NORMAL.getValue()),
+
+        Integer status = tenant.getStatus();
+        // 已暂停 → 不重复操作（这里抛 TENANT_SUSPENDED 语义才准确：它确实已暂停）
+        BizAssert.isFalse(ObjectUtil.equal(status, TenantStatus.SUSPENDED.getValue()),
                 SaasErrorCode.TENANT_SUSPENDED);
+        // 仅 NORMAL 可暂停；已过期等非正常态 → 状态异常（引导先续费）
+        BizAssert.isTrue(ObjectUtil.equal(status, TenantStatus.NORMAL.getValue()),
+                SaasErrorCode.TENANT_STATUS_INVALID);
 
         tenant.setStatus(TenantStatus.SUSPENDED.getValue());
         updateById(tenant);
@@ -991,11 +1005,13 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
         Tenant tenant = getById(tenantId);
         BizAssert.notNull(tenant, SaasErrorCode.TENANT_NOT_FOUND);
 
-        // 恢复前检查是否已过期
-        if (ObjectUtil.isNotNull(tenant.getExpireTime())
-                && tenant.getExpireTime().isBefore(LocalDateTime.now())) {
-            BizAssert.isTrue(false, SaasErrorCode.TENANT_EXPIRED);
-        }
+        // 恢复前校验"未过期"：
+        //   expireTime 为 null（永久有效）或 >= now → 可恢复
+        //   expireTime < now → 已过期，需先续期（更新 expireTime）才能恢复
+        // ⚠️ 把"可恢复"直接写成断言条件，不用 BizAssert.isTrue(false, ...) 那种"断言永假"的反模式
+        BizAssert.isTrue(ObjectUtil.isNull(tenant.getExpireTime())
+                        || !tenant.getExpireTime().isBefore(LocalDateTime.now()),
+                SaasErrorCode.TENANT_EXPIRED);
 
         tenant.setStatus(TenantStatus.NORMAL.getValue());
         updateById(tenant);
@@ -1071,6 +1087,7 @@ import org.springframework.web.bind.annotation.*;
  *
  * ⚠️ sys_tenant 是 IGNORE_TENANT_TABLE → 不受租户隔离 → 平台管理员能看到所有租户
  * ⚠️ 当前没有权限拦截 → 后续在 base 模块加 BaseFilter → 只允许 SUPER_TENANT_ID=0 访问
+ * ⚠️ 不提供"删除"接口 → 租户停用走 suspend（逻辑停用、数据保留可恢复），避免误删整个租户
  */
 @Tag(name = "租户管理", description = "平台管理员创建/管理租户")
 @RestController
@@ -1127,9 +1144,7 @@ public class TenantController {
 }
 ```
 
-> ⚠️ getTenant() 方法暂时用 list + filter 实现 → 简单但不够高效
-> → 更好的做法是 getById() + toTenantVO → 后续可以优化
-> → 当前先跑起来 → 渐进迭代
+> getTenant() 直接委托 `getTenantDetail(id)` → 内部 `getById + BizAssert.notNull + toTenantVO`，清晰高效（详见 4.4）。
 
 ### 3.22 sys_tenant.sql — 建表 SQL
 
@@ -1171,6 +1186,12 @@ CREATE TABLE IF NOT EXISTS sys_tenant (
 > ⚠️ **和 auth 模块的 SQL 对比**：
 > auth 的表唯一键是 `uk_tenant_xxx(tenant_id, xxx)` → 租户内唯一
 > sys_tenant 的唯一键是 `uk_tenant_code(tenant_code)` → 全局唯一（没有 tenant_id）
+>
+> ⚠️ **唯一键与逻辑删除的陷阱（本步安全，加"删除"接口时必须处理）**：
+> `uk_tenant_code(tenant_code)` 没带 `is_deleted`。本步**没有删除接口** → 所有行 `is_deleted=0` → 唯一键正常。
+> 但未来一旦给租户加"删除"接口：删除某租户（`is_deleted→1`）后想用同 code 重建 →
+> `getOne` 被 `@TableLogic` 过滤掉已删行 → 校验通过 → `save()` 触发唯一约束 → 抛 500（而非干净的 `TENANT_CODE_EXISTS`）。
+> → 加删除接口时二选一：① 唯一键改为 `(tenant_code, is_deleted)`；② 删除时给 code 加墓碑后缀（如 `TSINGHUA__del_<id>`）。
 
 ---
 
@@ -1218,18 +1239,27 @@ CREATE TABLE IF NOT EXISTS sys_tenant (
 ```
 暂停租户：
   1. 检查租户存在 → BizAssert.notNull(tenant, TENANT_NOT_FOUND)
-  2. 检查租户状态是 NORMAL → 不能重复暂停 → BizAssert.isTrue(status==0, TENANT_SUSPENDED)
-  3. 改 status=1 → updateById
+  2. 已暂停 → 不重复操作 → BizAssert.isFalse(status==SUSPENDED, TENANT_SUSPENDED)
+     → 这里抛 TENANT_SUSPENDED 语义才对：它确实已暂停
+  3. 仅 NORMAL 可暂停；已过期等非正常态 → BizAssert.isTrue(status==NORMAL, TENANT_STATUS_INVALID)
+  4. 改 status=1 → updateById
 
 恢复租户：
   1. 检查租户存在
-  2. 检查是否过期 → 如果 expireTime < now → 不能恢复 → BizAssert.isTrue(false, TENANT_EXPIRED)
-     → 过期租户需要续费（更新 expireTime）才能恢复 → 不是简单"改状态就行"
+  2. 校验"未过期" → BizAssert.isTrue(isNull(expireTime) || !expireTime.isBefore(now), TENANT_EXPIRED)
+     → expireTime 为 null（永久有效）或未过期 → 可恢复
+     → 过期租户需要先续费（更新 expireTime）才能恢复 → 不是简单"改状态就行"
   3. 改 status=0 → updateById
 
-⚠️ 为什么暂停检查 status==NORMAL 而恢复检查 expireTime？
-  暂停 → 已经暂停的租户不需要再暂停 → 检查是否重复操作
-  恢复 → 过期的租户恢复后会立即被判定过期 → 没意义 → 需要先续费
+⚠️ 为什么暂停要拆成 isFalse(SUSPENDED) + isTrue(NORMAL) 两步，而不是一步 isTrue(NORMAL)？
+  一步 isTrue(NORMAL, TENANT_SUSPENDED) 的老写法有 bug：过期租户（status=2）来暂停
+  → 抛"租户已暂停"（错误，它其实是过期）。拆两步后：
+  → 已暂停 → 报"已暂停"（准确）
+  → 已过期 → 报"状态异常"（准确，引导先续费）
+
+⚠️ 为什么恢复用 isTrue(未过期) 而不是 isTrue(false, ...)？
+  isTrue(false, errorCode) 是"断言一个永假条件" → 反模式，等于绕路 throw。
+  正确写法：把"可恢复"表达成断言条件 → isTrue(expireTime==null || 未过期) → 一眼看懂意图。
 ```
 
 ### 4.4 TenantController 的 getTenant 方法

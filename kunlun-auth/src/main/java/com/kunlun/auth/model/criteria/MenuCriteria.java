@@ -8,6 +8,8 @@ import com.kunlun.common.mybatis.enums.QueryType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.util.List;
+
 /**
  * 菜单查询条件 — 通过 QueryBuilder 构建查询
  */
@@ -31,4 +33,12 @@ public class MenuCriteria extends BaseCriteria<Menu> {
     /** 菜单名称模糊搜索 */
     @Query(type = QueryType.LIKE)
     private String menuName;
+
+    /** 菜单ID集合匹配（IN 查询） — 按角色关联的菜单ID批量查菜单时用 */
+    @Query(type = QueryType.IN, column = "id")
+    private List<Long> ids;
+
+    /** 是否只查 permission 非空的记录（值为 true 时拼 permission IS NOT NULL） */
+    @Query(type = QueryType.IS_NOT_NULL, column = "permission")
+    private Boolean hasPermission;
 }

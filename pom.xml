@@ -16,6 +16,7 @@
 	<modules>
 		<module>kunlun-common</module>
 		<module>kunlun-auth</module>
+		<module>kunlun-base</module>
 	</modules>
 	<properties>
 		<java.version>17</java.version>
