@@ -22,56 +22,59 @@ RBAC 核心模型：
   sys_user_role     → 用户-角色关联表（多对多中间表）
   sys_role_menu     → 角色-菜单关联表（多对多中间表）
 
-目录结构变化：
+目录结构变化（⚠️ 步骤17已将 model 类迁到 model/ 下，新增的也放 model/）：
 
 kunlun-auth/
 └── src/main/java/com/kunlun/auth/
-    ├── entity/
-    │   ├── User.java                               ← 不变（步骤14已有）
-    │   ├── Role.java                                ← 新增（extends BaseEntity）
-    │   ├── Menu.java                                ← 新增（extends TreeEntity）
-    │   ├── UserRole.java                            ← 新增（关联表实体）
-    │   └── RoleMenu.java                            ← 新增（关联表实体）
+    ├── model/
+    │   ├── entity/
+    │   │   ├── User.java                               ← 不变（步骤17已迁到model/entity/）
+    │   │   ├── Role.java                                ← 新增（extends BaseEntity）
+    │   │   ├── Menu.java                                ← 新增（extends TreeEntity）
+    │   │   ├── UserRole.java                            ← 新增（关联表实体）
+    │   │   └── RoleMenu.java                            ← 新增（关联表实体）
+    │   ├── dto/
+    │   │   ├── LoginDTO.java                            ← 不变（步骤17已迁到model/dto/）
+    │   │   ├── RegisterDTO.java                         ← 不变
+    │   │   ├── RoleCreateDTO.java                       ← 新增
+    │   │   ├── MenuCreateDTO.java                       ← 新增
+    │   │   ├── AssignMenuDTO.java                       ← 新增：角色分配菜单入参
+    │   │   └── AssignRoleDTO.java                       ← 新增：用户分配角色入参
+    │   ├── vo/
+    │   │   ├── LoginVO.java                             ← 不变（步骤17已迁到model/vo/）
+    │   │   ├── UserInfoVO.java                          ← 新增：用户信息+角色+权限
+    │   │   └── MenuTreeVO.java                          ← 新增：菜单树节点
+    │   └── criteria/
+    │       └── UserCriteria.java                        ← 不变（步骤17已有）
     ├── mapper/
-    │   ├── UserMapper.java                          ← 不变
-    │   ├── RoleMapper.java                          ← 新增
-    │   ├── MenuMapper.java                          ← 新增
-    │   ├── UserRoleMapper.java                      ← 新增
-    │   └── RoleMenuMapper.java                      ← 新增
+    │   ├── UserMapper.java                              ← 不变
+    │   ├── RoleMapper.java                              ← 新增
+    │   ├── MenuMapper.java                              ← 新增
+    │   ├── UserRoleMapper.java                          ← 新增
+    │   └── RoleMenuMapper.java                          ← 新增
     ├── service/
-    │   ├── UserService.java                         ← 增强：加 getUserInfo 方法
-    │   ├── RoleService.java                         ← 新增
-    │   ├── MenuService.java                         ← 新增
-    │   ├── UserRoleService.java                     ← 新增
-    │   ├── RoleMenuService.java                     ← 新增
+    │   ├── UserService.java                             ← 增强：加 getUserInfo + listUsers（步骤17已有）
+    │   ├── RoleService.java                             ← 新增
+    │   ├── MenuService.java                             ← 新增
+    │   ├── UserRoleService.java                         ← 新增
+    │   ├── RoleMenuService.java                         ← 新增
     │   └── impl/
-    │       ├── UserServiceImpl.java                 ← 增强：实现 getUserInfo
-    │       ├── RoleServiceImpl.java                 ← 新增
-    │       ├── MenuServiceImpl.java                 ← 新增
-    │       ├── UserRoleServiceImpl.java             ← 新增
-    │       └── RoleMenuServiceImpl.java             ← 新增
+    │       ├── UserServiceImpl.java                     ← 增强：实现 getUserInfo + listUsers
+    │       ├── RoleServiceImpl.java                     ← 新增
+    │       ├── MenuServiceImpl.java                     ← 新增
+    │       ├── UserRoleServiceImpl.java                 ← 新增
+    │       └── RoleMenuServiceImpl.java                 ← 新增
     ├── controller/
-    │   ├── AuthController.java                      ← 不变
-    │   ├── RoleController.java                      ← 新增：角色 CRUD + 分配菜单 + 分配用户
-    │   ├── MenuController.java                      ← 新增：菜单 CRUD + 菜单树
-    │   └── UserController.java                      ← 新增：getUserInfo（用户+角色+权限）
-    ├── dto/
-    │   ├── LoginDTO.java                            ← 不变（步骤15加了校验注解）
-    │   ├── RegisterDTO.java                         ← 不变
-    │   ├── RoleCreateDTO.java                       ← 新增
-    │   ├── MenuCreateDTO.java                       ← 新增
-    │   └── AssignMenuDTO.java                       ← 新增：角色分配菜单入参
-    │   └── AssignRoleDTO.java                       ← 新增：用户分配角色入参
-    ├── vo/
-    │   ├── LoginVO.java                             ← 不变
-    │   └── UserInfoVO.java                          ← 新增：用户信息+角色+权限
-    │   ├── MenuTreeVO.java                          ← 新增：菜单树节点
+    │   ├── AuthController.java                          ← 不变
+    │   ├── RoleController.java                          ← 新增：角色 CRUD + 分配菜单 + 分配用户
+    │   ├── MenuController.java                          ← 新增：菜单 CRUD + 菜单树
+    │   └── UserController.java                          ← 增强：合并 /user/list（步骤17）+ /user/info（步骤16）
     ├── enums/
-    │   └── AuthErrorCode.java                       ← 增强：加 1030-1099 段（角色/菜单/权限错误码）
+    │   └── AuthErrorCode.java                           ← 增强：加 1030-1099 段（角色/菜单/权限错误码）
     ├── exception/
-    │   └── AuthException.java                       ← 不变
+    │   └── AuthException.java                           ← 不变
     └── filter/
-        └── AuthFilter.java                          ← 增强：加权限检查
+        └── AuthFilter.java                              ← 增强：加权限检查
 
 backend/sql/
 └── sys_role.sql                                    ← 新增
@@ -369,10 +372,10 @@ public enum AuthErrorCode implements IErrorCode {
 
 ### 5.1 Role.java — 角色（extends BaseEntity）
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/entity/Role.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/entity/Role.java`
 
 ```java
-package com.kunlun.auth.entity;
+package com.kunlun.auth.model.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.kunlun.common.mybatis.entity.BaseEntity;
@@ -409,10 +412,10 @@ public class Role extends BaseEntity {
 
 ### 5.2 Menu.java — 菜单/权限（extends TreeEntity）
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/entity/Menu.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/entity/Menu.java`
 
 ```java
-package com.kunlun.auth.entity;
+package com.kunlun.auth.model.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.kunlun.common.mybatis.entity.TreeEntity;
@@ -474,10 +477,10 @@ public class Menu extends TreeEntity {
 
 ### 5.3 UserRole.java — 用户-角色关联（extends BaseEntity）
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/entity/UserRole.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/entity/UserRole.java`
 
 ```java
-package com.kunlun.auth.entity;
+package com.kunlun.auth.model.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.kunlun.common.mybatis.entity.BaseEntity;
@@ -507,10 +510,10 @@ public class UserRole extends BaseEntity {
 
 ### 5.4 RoleMenu.java — 角色-菜单关联（extends BaseEntity）
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/entity/RoleMenu.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/entity/RoleMenu.java`
 
 ```java
-package com.kunlun.auth.entity;
+package com.kunlun.auth.model.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.kunlun.common.mybatis.entity.BaseEntity;
@@ -586,7 +589,7 @@ Menu → 树形实体 → 有父子关系 → extends TreeEntity
 package com.kunlun.auth.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.kunlun.auth.entity.Role;
+import com.kunlun.auth.model.entity.Role;
 import org.apache.ibatis.annotations.Mapper;
 
 /** 角色 Mapper — extends BaseMapper<Role> 自动拥有 CRUD */
@@ -603,7 +606,7 @@ public interface RoleMapper extends BaseMapper<Role> {
 package com.kunlun.auth.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.kunlun.auth.entity.Menu;
+import com.kunlun.auth.model.entity.Menu;
 import org.apache.ibatis.annotations.Mapper;
 
 /** 菜单/权限 Mapper — extends BaseMapper<Menu> 自动拥有 CRUD */
@@ -620,7 +623,7 @@ public interface MenuMapper extends BaseMapper<Menu> {
 package com.kunlun.auth.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.kunlun.auth.entity.UserRole;
+import com.kunlun.auth.model.entity.UserRole;
 import org.apache.ibatis.annotations.Mapper;
 
 /** 用户-角色关联 Mapper — extends BaseMapper<UserRole> 自动拥有 CRUD */
@@ -637,7 +640,7 @@ public interface UserRoleMapper extends BaseMapper<UserRole> {
 package com.kunlun.auth.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.kunlun.auth.entity.RoleMenu;
+import com.kunlun.auth.model.entity.RoleMenu;
 import org.apache.ibatis.annotations.Mapper;
 
 /** 角色-菜单关联 Mapper — extends BaseMapper<RoleMenu> 自动拥有 CRUD */
@@ -657,9 +660,9 @@ public interface RoleMenuMapper extends BaseMapper<RoleMenu> {
 ```java
 package com.kunlun.auth.service;
 
-import com.kunlun.auth.dto.AssignMenuDTO;
-import com.kunlun.auth.dto.RoleCreateDTO;
-import com.kunlun.auth.entity.Role;
+import com.kunlun.auth.model.dto.AssignMenuDTO;
+import com.kunlun.auth.model.dto.RoleCreateDTO;
+import com.kunlun.auth.model.entity.Role;
 import com.kunlun.common.mybatis.service.BaseService;
 
 import java.util.List;
@@ -692,11 +695,11 @@ public interface RoleService extends BaseService<Role> {
 package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import com.kunlun.auth.dto.AssignMenuDTO;
-import com.kunlun.auth.dto.RoleCreateDTO;
-import com.kunlun.auth.entity.Role;
-import com.kunlun.auth.entity.RoleMenu;
-import com.kunlun.auth.entity.UserRole;
+import com.kunlun.auth.model.dto.AssignMenuDTO;
+import com.kunlun.auth.model.dto.RoleCreateDTO;
+import com.kunlun.auth.model.entity.Role;
+import com.kunlun.auth.model.entity.RoleMenu;
+import com.kunlun.auth.model.entity.UserRole;
 import com.kunlun.auth.enums.AuthErrorCode;
 import com.kunlun.auth.mapper.RoleMapper;
 import com.kunlun.auth.service.RoleMenuService;
@@ -855,9 +858,9 @@ public class RoleServiceImpl extends BaseServiceImpl<RoleMapper, Role> implement
 ```java
 package com.kunlun.auth.service;
 
-import com.kunlun.auth.dto.MenuCreateDTO;
-import com.kunlun.auth.entity.Menu;
-import com.kunlun.auth.vo.MenuTreeVO;
+import com.kunlun.auth.model.dto.MenuCreateDTO;
+import com.kunlun.auth.model.entity.Menu;
+import com.kunlun.auth.model.vo.MenuTreeVO;
 import com.kunlun.common.mybatis.service.BaseService;
 
 import java.util.List;
@@ -888,14 +891,14 @@ package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.kunlun.auth.dto.MenuCreateDTO;
-import com.kunlun.auth.entity.Menu;
-import com.kunlun.auth.entity.RoleMenu;
+import com.kunlun.auth.model.dto.MenuCreateDTO;
+import com.kunlun.auth.model.entity.Menu;
+import com.kunlun.auth.model.entity.RoleMenu;
 import com.kunlun.auth.enums.AuthErrorCode;
 import com.kunlun.auth.mapper.MenuMapper;
 import com.kunlun.auth.service.MenuService;
 import com.kunlun.auth.service.RoleMenuService;
-import com.kunlun.auth.vo.MenuTreeVO;
+import com.kunlun.auth.model.vo.MenuTreeVO;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.mybatis.constant.MybatisConstant;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
@@ -1102,7 +1105,7 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
 ```java
 package com.kunlun.auth.service;
 
-import com.kunlun.auth.entity.UserRole;
+import com.kunlun.auth.model.entity.UserRole;
 import com.kunlun.common.mybatis.service.BaseService;
 
 /** 用户-角色关联服务 — CRUD 操作 */
@@ -1118,7 +1121,7 @@ public interface UserRoleService extends BaseService<UserRole> {
 package com.kunlun.auth.service.impl;
 
 import com.kunlun.auth.mapper.UserRoleMapper;
-import com.kunlun.auth.entity.UserRole;
+import com.kunlun.auth.model.entity.UserRole;
 import com.kunlun.auth.service.UserRoleService;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import org.springframework.stereotype.Service;
@@ -1136,7 +1139,7 @@ public class UserRoleServiceImpl extends BaseServiceImpl<UserRoleMapper, UserRol
 ```java
 package com.kunlun.auth.service;
 
-import com.kunlun.auth.entity.RoleMenu;
+import com.kunlun.auth.model.entity.RoleMenu;
 import com.kunlun.common.mybatis.service.BaseService;
 
 /** 角色-菜单关联服务 — CRUD 操作 */
@@ -1152,7 +1155,7 @@ public interface RoleMenuService extends BaseService<RoleMenu> {
 package com.kunlun.auth.service.impl;
 
 import com.kunlun.auth.mapper.RoleMenuMapper;
-import com.kunlun.auth.entity.RoleMenu;
+import com.kunlun.auth.model.entity.RoleMenu;
 import com.kunlun.auth.service.RoleMenuService;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import org.springframework.stereotype.Service;
@@ -1220,11 +1223,11 @@ getPermissionCodesByRoleIds 的作用：
 ```java
 package com.kunlun.auth.service;
 
-import com.kunlun.auth.dto.LoginDTO;
-import com.kunlun.auth.dto.RegisterDTO;
-import com.kunlun.auth.entity.User;
-import com.kunlun.auth.vo.LoginVO;
-import com.kunlun.auth.vo.UserInfoVO;
+import com.kunlun.auth.model.dto.LoginDTO;
+import com.kunlun.auth.model.dto.RegisterDTO;
+import com.kunlun.auth.model.entity.User;
+import com.kunlun.auth.model.vo.LoginVO;
+import com.kunlun.auth.model.vo.UserInfoVO;
 import com.kunlun.common.mybatis.service.BaseService;
 
 /**
@@ -1254,16 +1257,16 @@ package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.crypto.digest.BCrypt;
-import com.kunlun.auth.dto.LoginDTO;
-import com.kunlun.auth.dto.RegisterDTO;
-import com.kunlun.auth.entity.Role;
-import com.kunlun.auth.entity.User;
+import com.kunlun.auth.model.dto.LoginDTO;
+import com.kunlun.auth.model.dto.RegisterDTO;
+import com.kunlun.auth.model.entity.Role;
+import com.kunlun.auth.model.entity.User;
 import com.kunlun.auth.enums.AuthErrorCode;
 import com.kunlun.auth.service.RoleService;
 import com.kunlun.auth.service.MenuService;
 import com.kunlun.auth.service.UserService;
-import com.kunlun.auth.vo.LoginVO;
-import com.kunlun.auth.vo.UserInfoVO;
+import com.kunlun.auth.model.vo.LoginVO;
+import com.kunlun.auth.model.vo.UserInfoVO;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import com.kunlun.common.security.util.JwtUtil;
@@ -1413,10 +1416,10 @@ UserInfoVO 返回什么？
 
 ### 9.1 RoleCreateDTO.java — 角色创建入参
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/dto/RoleCreateDTO.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/dto/RoleCreateDTO.java`
 
 ```java
-package com.kunlun.auth.dto;
+package com.kunlun.auth.model.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -1450,10 +1453,10 @@ public class RoleCreateDTO {
 
 ### 9.2 MenuCreateDTO.java — 菜单创建入参
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/dto/MenuCreateDTO.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/dto/MenuCreateDTO.java`
 
 ```java
-package com.kunlun.auth.dto;
+package com.kunlun.auth.model.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -1506,10 +1509,10 @@ public class MenuCreateDTO {
 
 ### 9.3 AssignMenuDTO.java — 角色分配菜单入参
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/dto/AssignMenuDTO.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/dto/AssignMenuDTO.java`
 
 ```java
-package com.kunlun.auth.dto;
+package com.kunlun.auth.model.dto;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -1536,10 +1539,10 @@ public class AssignMenuDTO {
 
 ### 9.4 AssignRoleDTO.java — 用户分配角色入参
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/dto/AssignRoleDTO.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/dto/AssignRoleDTO.java`
 
 ```java
-package com.kunlun.auth.dto;
+package com.kunlun.auth.model.dto;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -1567,10 +1570,10 @@ public class AssignRoleDTO {
 
 ### 9.5 UserInfoVO.java — 用户信息+角色+权限
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/vo/UserInfoVO.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/vo/UserInfoVO.java`
 
 ```java
-package com.kunlun.auth.vo;
+package com.kunlun.auth.model.vo;
 
 import lombok.Data;
 
@@ -1609,10 +1612,10 @@ public class UserInfoVO {
 
 ### 9.6 MenuTreeVO.java — 菜单树节点
 
-文件：`kunlun-auth/src/main/java/com/kunlun/auth/vo/MenuTreeVO.java`
+文件：`kunlun-auth/src/main/java/com/kunlun/auth/model/vo/MenuTreeVO.java`
 
 ```java
-package com.kunlun.auth.vo;
+package com.kunlun.auth.model.vo;
 
 import lombok.Data;
 
@@ -1678,10 +1681,10 @@ public class MenuTreeVO {
 ```java
 package com.kunlun.auth.controller;
 
-import com.kunlun.auth.dto.AssignMenuDTO;
-import com.kunlun.auth.dto.AssignRoleDTO;
-import com.kunlun.auth.dto.RoleCreateDTO;
-import com.kunlun.auth.entity.Role;
+import com.kunlun.auth.model.dto.AssignMenuDTO;
+import com.kunlun.auth.model.dto.AssignRoleDTO;
+import com.kunlun.auth.model.dto.RoleCreateDTO;
+import com.kunlun.auth.model.entity.Role;
 import com.kunlun.auth.service.RoleService;
 import com.kunlun.common.core.response.Result;
 import com.kunlun.common.log.annotation.AuditLog;
@@ -1749,10 +1752,10 @@ public class RoleController {
 ```java
 package com.kunlun.auth.controller;
 
-import com.kunlun.auth.dto.MenuCreateDTO;
-import com.kunlun.auth.entity.Menu;
+import com.kunlun.auth.model.dto.MenuCreateDTO;
+import com.kunlun.auth.model.entity.Menu;
 import com.kunlun.auth.service.MenuService;
-import com.kunlun.auth.vo.MenuTreeVO;
+import com.kunlun.auth.model.vo.MenuTreeVO;
 import com.kunlun.common.core.response.Result;
 import com.kunlun.common.log.annotation.AuditLog;
 import com.kunlun.common.log.enums.OperationType;
@@ -1810,7 +1813,7 @@ public class MenuController {
 package com.kunlun.auth.controller;
 
 import com.kunlun.auth.service.UserService;
-import com.kunlun.auth.vo.UserInfoVO;
+import com.kunlun.auth.model.vo.UserInfoVO;
 import com.kunlun.common.core.response.Result;
 import com.kunlun.common.security.context.SecurityContext;
 import io.swagger.v3.oas.annotations.Operation;
@@ -2014,12 +2017,12 @@ public class AuthFilter extends OncePerRequestFilter {
      *   → 渐进式：先查DB → 够用 → 后续加缓存优化性能
      */
     private List<String> loadUserPermissions(Long userId) {
-        List<com.kunlun.auth.entity.Role> roles = roleService.getUserRoles(userId);
+        List<com.kunlun.auth.model.entity.Role> roles = roleService.getUserRoles(userId);
         if (CollUtil.isEmpty(roles)) {
             return List.of();
         }
         List<Long> roleIds = roles.stream()
-                .map(com.kunlun.auth.entity.Role::getId)
+                .map(com.kunlun.auth.model.entity.Role::getId)
                 .toList();
         return menuService.getPermissionCodesByRoleIds(roleIds);
     }
@@ -2043,7 +2046,7 @@ public class AuthFilter extends OncePerRequestFilter {
 
         // 管理员角色(ADMIN) → 超级权限 → 拥有所有权限 → 放行
         // ⚠️ 从角色列表检查 → 不是从权限标识检查
-        List<com.kunlun.auth.entity.Role> roles = roleService.getUserRoles(SecurityContext.getUserId());
+        List<com.kunlun.auth.model.entity.Role> roles = roleService.getUserRoles(SecurityContext.getUserId());
         boolean isAdmin = roles.stream()
                 .anyMatch(role -> StrUtil.equals(role.getRoleCode(), "ADMIN"));
         if (isAdmin) {
