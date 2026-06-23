@@ -47,7 +47,7 @@
 - **技术栈**：Java 17 + Spring Boot 3.3.6 + MyBatis-Plus + Maven 多模块
 - **架构思想**：底座提供通用能力 → 项目只写业务 → 自动获得 SaaS 特性
 - **当前阶段**：Phase 2 已完成，Phase 3 进行中（SaaS核心）
-- **当前步骤**：步骤01-20已完成（Phase1共享库 + Phase2认证服务 + Phase3起步：base骨架/租户CRUD + MapStruct）。下一步：步骤21 租户套餐体系
+- **当前步骤**：步骤01-22已完成（Phase1共享库 + Phase2认证服务 + Phase3 SaaS核心：base骨架/租户CRUD/MapStruct + 套餐体系 + 租户注册/跨服务初始化管理员）。下一步：步骤23 应用开通
 
 ---
 
@@ -431,7 +431,15 @@ Converter 接口规范：
   每个方法路径加版本前缀：/v1/资源/...（如 /v1/plan、/v1/auth/login）
   扩 v2 时：新建 controller.v2 子包 + 方法路径改 /v2/...（v1 保留、新旧并存，前端按需切版本）
   RPC（Feign 远程调用）接口：放 controller.rpc 子包，路径走 /internal/**，不参与 v1/v2 版本管理
+  跨服务 Feign 契约：新建独立模块 kunlun-{提供方}-api（顶层 jar 库，只放契约接口 + DTO，依赖 common-core + spring-web）
+    继承式契约（单一事实源）：契约接口 XxxApi 声明 @PostMapping("/internal/...")；
+      调用方 FeignClient extends XxxApi + @FeignClient → 继承注解；
+      提供方 Controller implements XxxApi + @RestController → 实现注解
+    → 路径/入参/返回定义在一处，两侧不漂移；实现方法的 @RequestBody 需保留（参数注解不继承）
+    调用方服务引契约 + common-feign（openfeign starter）；提供方服务只引契约（不需 openfeign）
   版本前缀影响 SecurityConfig：permitAll 白名单要同步带前缀（如 /v1/auth/login）
+  SecurityConfig/JwtAuthenticationFilter 的 Bean 发现：common-security 的 @Component（JwtUtil/JwtAuthenticationFilter）
+    靠该模块 AutoConfiguration.imports 注册（服务包扫描不到 com.kunlun.common.security.*）→ 新加的共享 @Component 必须登记进该清单
 
 原则：
   Controller 类上不写 @RequestMapping，只留 @RestController/@Tag/@RequiredArgsConstructor
@@ -515,10 +523,11 @@ kunlun-common-event         → 只管 Spring Event / MQ桥接
 ```
 backend/
 ├── pom.xml                              ← 父POM（packaging=pom，Spring Boot 3.3.6）
+├── kunlun-auth-api/                      ← ✅ 认证服务 Feign 契约（步骤22 新增：TenantInitApi + DTO，base/auth 共用）
 ├── kunlun-common/                       ← ✅ Phase 1 共享层 8 库全部完成（步骤01-13）
 │   ├── pom.xml                          ← 聚合层POM（packaging=pom）
 │   ├── kunlun-common-core/              ←   Result/IErrorCode/ResultCode/BizAssert/BaseException/异常体系
-│   ├── kunlun-common-security/         ←   JwtUtil/SecurityContext/SecurityConstant
+│   ├── kunlun-common-security/         ←   JwtUtil/JwtAuthenticationFilter/SecurityUtils/SecurityConstant（步骤22 起 filter 进 AutoConfiguration.imports）
 │   ├── kunlun-common-mybatis/          ←   MybatisPlusConfig/TenantLineHandler/BaseEntity/BaseService/MybatisConstant
 │   │                                       + BaseCriteria/QueryBuilder（步骤17）/BaseConverter（步骤20）插队
 │   ├── kunlun-common-cache/            ←   RedisConfig/RedisUtil/CacheConstant
@@ -526,19 +535,22 @@ backend/
 │   ├── kunlun-common-swagger/          ←   Knife4jConfig
 │   ├── kunlun-common-feign/            ←   FeignContextInterceptor
 │   └── kunlun-common-event/            ←   BaseEvent/EventPublisher
-├── kunlun-auth/                         ← ✅ Phase 2 认证服务完成（步骤14-18）
-│   └── 登录/注册/JWT/AuthFilter/BCrypt + RBAC四表CRUD + 权限拦截 + 防暴力破解
-└── kunlun-base/                         ← ✅ Phase 3 起步完成（步骤19-20）
-    └── Tenant实体 + 租户CRUD + TenantConverter（MapStruct）
+├── kunlun-auth/                         ← ✅ Phase 2 认证服务完成（步骤14-18）+ 步骤22 RPC 侧
+│   └── 登录/注册/JWT/SecurityConfig/BCrypt + RBAC四表CRUD + 权限拦截 + 防暴力破解 + controller.rpc/TenantInit（初始化管理员）
+└── kunlun-base/                         ← ✅ Phase 3 SaaS 核心进行中（步骤19-22）
+    └── Tenant实体 + 租户CRUD + TenantConverter（MapStruct）+ 套餐体系(sys_plan/sys_plan_module)
+        + SecurityConfig + AuthFeignClient + 租户注册 + 套餐绑定/切换
 ```
 
 ### 当前待执行的步骤
 
 ```
-步骤21 — 租户套餐体系（sys_plan 表 + 套餐定义 + 功能矩阵）
+步骤23 — 应用开通（应用市场落地）
   所属阶段：Phase 3 SaaS核心
-  前置：步骤19 base骨架 + 租户CRUD（已完成）
-  目标：租户可绑定套餐，套餐定义功能矩阵（哪些套餐包含哪些功能）
+  前置：步骤22 租户注册 + 套餐绑定（已完成）
+  目标：新建 sys_tenant_module（租户开通应用记录）；应用市场可开通列表查询；
+        开通应用校验①套餐功能矩阵是否包含 ②配额余量 → 写 sys_tenant_module；
+        套餐切换降级保护（应用维度）。北极星：应用市场「开通」动作落地
 ```
 
 ---

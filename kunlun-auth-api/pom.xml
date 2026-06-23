@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- parent 指向 backend（和 kunlun-auth/base 同模式） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>backend</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<!-- 子模块只写 artifactId，groupId/version 从爹继承 -->
+	<artifactId>kunlun-auth-api</artifactId>
+	<name>kunlun-auth-api</name>
+	<description>认证服务 Feign 契约 — 跨服务共享的 API 接口 + DTO（base 调用方 / auth 提供方共用）</description>
+
+	<dependencies>
+		<!-- kunlun-common-core — Result 统一响应（契约方法的返回类型） -->
+		<!-- version 不写，从父 POM dependencyManagement 取 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-core</artifactId>
+		</dependency>
+
+		<!-- spring-web — @PostMapping/@RequestBody 等 Web 注解（契约接口需要） -->
+		<!-- 只要注解，不要整个 web starter（契约模块不跑 Tomcat） -->
+		<!-- version 不写，由 Spring Boot 父 POM 的 spring-boot-dependencies BOM 管理 -->
+		<dependency>
+			<groupId>org.springframework</groupId>
+			<artifactId>spring-web</artifactId>
+		</dependency>
+	</dependencies>
+
+	<!-- 契约库不打可执行 jar，不加 spring-boot-maven-plugin -->
+</project>

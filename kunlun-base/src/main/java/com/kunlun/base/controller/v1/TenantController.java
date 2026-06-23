@@ -2,6 +2,7 @@ package com.kunlun.base.controller.v1;
 
 import com.kunlun.base.model.criteria.TenantCriteria;
 import com.kunlun.base.model.dto.TenantCreateDTO;
+import com.kunlun.base.model.dto.TenantRegisterDTO;
 import com.kunlun.base.model.dto.TenantUpdateDTO;
 import com.kunlun.base.model.vo.TenantVO;
 import com.kunlun.base.service.TenantService;
@@ -35,6 +36,13 @@ public class TenantController {
     @PostMapping("/v1/tenant")
     public Result<Long> createTenant(@Valid @RequestBody TenantCreateDTO dto) {
         return Result.success(tenantService.createTenant(dto));
+    }
+
+    @Operation(summary = "租户自助注册（建租户+初始化管理员）")
+    @AuditLog(module = "租户", value = "租户注册", type = OperationType.INSERT)
+    @PostMapping("/v1/tenant/register")
+    public Result<Long> registerTenant(@Valid @RequestBody TenantRegisterDTO dto) {
+        return Result.success(tenantService.registerTenant(dto));
     }
 
     @Operation(summary = "更新租户")

@@ -27,6 +27,7 @@ public enum SaasErrorCode implements IErrorCode {
     TENANT_EXPIRED(1103, "租户已过期"),
     TENANT_USER_QUOTA_EXCEEDED(1104, "租户用户数已达上限"),
     TENANT_STATUS_INVALID(1105, "租户状态异常，无法操作"),
+    TENANT_INIT_FAILED(1106, "租户初始化失败，请重试"),
 
     // ===== 套餐 错误码 1110-1119（步骤21）=====
     PLAN_NOT_FOUND(1110, "套餐不存在"),

@@ -15,6 +15,7 @@
 	</parent>
 	<modules>
 		<module>kunlun-common</module>
+		<module>kunlun-auth-api</module>
 		<module>kunlun-auth</module>
 		<module>kunlun-base</module>
 	</modules>
@@ -99,6 +100,13 @@
 			<dependency>
 				<groupId>com.kunlun</groupId>
 				<artifactId>kunlun-common-core</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+
+			<!-- kunlun-auth-api — 认证服务 Feign 契约（步骤22 新增：base 调用方 / auth 提供方共用） -->
+			<dependency>
+				<groupId>com.kunlun</groupId>
+				<artifactId>kunlun-auth-api</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>

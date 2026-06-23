@@ -1,1 +1,2 @@
 com.kunlun.common.security.util.JwtUtil
+com.kunlun.common.security.filter.JwtAuthenticationFilter

@@ -1,6 +1,7 @@
 package com.kunlun.base.converter;
 
 import com.kunlun.base.model.dto.TenantCreateDTO;
+import com.kunlun.base.model.dto.TenantRegisterDTO;
 import com.kunlun.base.model.dto.TenantUpdateDTO;
 import com.kunlun.base.model.entity.Tenant;
 import com.kunlun.base.model.vo.TenantVO;
@@ -45,6 +46,14 @@ public interface TenantConverter extends BaseConverter<TenantCreateDTO, Tenant> 
      * 省去 stream().map(toVO).toList()
      */
     List<TenantVO> toVO(List<Tenant> tenantList);
+
+    /**
+     * 注册入参 → Entity（TenantRegisterDTO 是第三种 DTO，仅租户信息四字段同名）
+     * 同名字段（tenantName/tenantCode/contactName/contactPhone）自动拷贝
+     * admin* 字段不映射到 Tenant（无对应字段）→ IGNORE 策略忽略
+     * 配额/licenseType/expireTime/status 等业务默认值由 Service 补（规则7）
+     */
+    Tenant toEntity(TenantRegisterDTO dto);
 
     /**
      * 更新 DTO → 已有 Entity（非空字段覆盖）— Tenant 特有（TenantUpdateDTO 是第二种 DTO）

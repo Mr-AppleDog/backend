@@ -40,6 +40,13 @@
 			<groupId>com.kunlun</groupId>
 			<artifactId>kunlun-common-swagger</artifactId>
 		</dependency>
+
+		<!-- ===== kunlun-auth-api — base 调 auth 的 Feign 契约（TenantInitApi + DTO） ===== -->
+		<!-- auth 是服务端 implements TenantInitApi，不需要 openfeign starter，只要契约定义 -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-auth-api</artifactId>
+		</dependency>
 		<!-- feign / event 本服务暂不用，按需再加 -->
 
 		<!-- ===== Spring Web（version 不写，Spring Boot 继承） ===== -->

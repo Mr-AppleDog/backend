@@ -9,25 +9,31 @@ import com.kunlun.base.converter.PlanConverter;
 import com.kunlun.base.enums.LicenseType;
 import com.kunlun.base.enums.PlanStatus;
 import com.kunlun.base.enums.SaasErrorCode;
+import com.kunlun.base.enums.TenantStatus;
 import com.kunlun.base.mapper.PlanMapper;
 import com.kunlun.base.model.criteria.PlanCriteria;
 import com.kunlun.base.model.criteria.TenantCriteria;
 import com.kunlun.base.model.dto.PlanCreateDTO;
 import com.kunlun.base.model.dto.PlanModuleDTO;
+import com.kunlun.base.model.dto.PlanSubscribeDTO;
 import com.kunlun.base.model.dto.PlanUpdateDTO;
 import com.kunlun.base.model.entity.Plan;
+import com.kunlun.base.model.entity.Tenant;
 import com.kunlun.base.model.vo.PlanVO;
 import com.kunlun.base.service.PlanModuleService;
 import com.kunlun.base.service.PlanService;
 import com.kunlun.base.service.TenantService;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.core.response.PageResult;
+import com.kunlun.common.core.response.ResultCode;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
+import com.kunlun.common.security.context.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -115,5 +121,57 @@ public class PlanServiceImpl extends BaseServiceImpl<PlanMapper, Plan> implement
     public void assignModules(Long planId, List<PlanModuleDTO> modules) {
         // 委托 PlanModuleService（全量替换矩阵，其内部已 @Transactional）
         planModuleService.assignModules(planId, modules);
+    }
+
+    @Override
+    public void subscribePlan(PlanSubscribeDTO dto) {
+        // 当前租户从上下文取（base SecurityConfig 已认证 + JwtFilter 设了上下文）
+        Long tenantId = SecurityUtils.getTenantId();
+        BizAssert.notNull(tenantId, ResultCode.UNAUTHORIZED);
+
+        Tenant tenant = tenantService.getById(tenantId);
+        BizAssert.notNull(tenant, SaasErrorCode.TENANT_NOT_FOUND);
+
+        Plan plan = getById(dto.getPlanId());
+        applyPlan(tenant, plan);
+    }
+
+    @Override
+    public void changePlan(PlanSubscribeDTO dto) {
+        // 本步与 subscribe 功能等价（都是绑+继承），拆开是为 change 将来单独加降级校验
+        // 降级保护预告：应用维度→步骤23（依赖 sys_tenant_module）、配额维度→步骤24 QuotaCheck
+        Long tenantId = SecurityUtils.getTenantId();
+        BizAssert.notNull(tenantId, ResultCode.UNAUTHORIZED);
+
+        Tenant tenant = tenantService.getById(tenantId);
+        BizAssert.notNull(tenant, SaasErrorCode.TENANT_NOT_FOUND);
+
+        Plan plan = getById(dto.getPlanId());
+        applyPlan(tenant, plan);
+    }
+
+    /**
+     * 绑定套餐 + 从套餐继承配额 → updateById
+     * licenseType = plan.planType（许可证类型快照）
+     * maxUsers    = plan.maxUsers（用户配额）
+     * expireTime  = now + plan.durationDays（0 或 null = 永久，不设）
+     */
+    private void applyPlan(Tenant tenant, Plan plan) {
+        BizAssert.notNull(plan, SaasErrorCode.PLAN_NOT_FOUND);
+        BizAssert.isTrue(ObjectUtil.equal(plan.getStatus(), PlanStatus.ENABLED.getValue()),
+                SaasErrorCode.PLAN_STATUS_INVALID);
+
+        tenant.setPlanId(plan.getId());
+        tenant.setLicenseType(plan.getPlanType());
+        if (ObjectUtil.isNotNull(plan.getMaxUsers())) {
+            tenant.setMaxUsers(plan.getMaxUsers());
+        }
+        if (ObjectUtil.isNotNull(plan.getDurationDays()) && plan.getDurationDays() > 0) {
+            tenant.setExpireTime(LocalDateTime.now().plusDays(plan.getDurationDays()));
+        }
+        // 套餐可能让已过期租户复活 → 绑定后状态置正常
+        tenant.setStatus(TenantStatus.NORMAL.getValue());
+
+        tenantService.updateById(tenant);
     }
 }

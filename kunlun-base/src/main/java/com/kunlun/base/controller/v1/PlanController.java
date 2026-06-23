@@ -3,6 +3,7 @@ package com.kunlun.base.controller.v1;
 import com.kunlun.base.model.criteria.PlanCriteria;
 import com.kunlun.base.model.dto.PlanCreateDTO;
 import com.kunlun.base.model.dto.PlanModuleDTO;
+import com.kunlun.base.model.dto.PlanSubscribeDTO;
 import com.kunlun.base.model.dto.PlanUpdateDTO;
 import com.kunlun.base.model.vo.PlanVO;
 import com.kunlun.base.service.PlanService;
@@ -75,6 +76,22 @@ public class PlanController {
     public Result<Void> assignModules(@PathVariable Long id, @Valid @RequestBody List<PlanModuleDTO> modules) {
         planService.getPlanDetail(id); // 校验套餐存在
         planService.assignModules(id, modules);
+        return Result.success();
+    }
+
+    @Operation(summary = "绑定套餐（首次选购）")
+    @AuditLog(module = "套餐", value = "绑定套餐", type = OperationType.UPDATE)
+    @PostMapping("/v1/plan/subscribe")
+    public Result<Void> subscribePlan(@Valid @RequestBody PlanSubscribeDTO dto) {
+        planService.subscribePlan(dto);
+        return Result.success();
+    }
+
+    @Operation(summary = "切换套餐（降级保护见步骤23/24）")
+    @AuditLog(module = "套餐", value = "切换套餐", type = OperationType.UPDATE)
+    @PutMapping("/v1/plan/change")
+    public Result<Void> changePlan(@Valid @RequestBody PlanSubscribeDTO dto) {
+        planService.changePlan(dto);
         return Result.success();
     }
 }

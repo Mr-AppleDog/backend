@@ -40,7 +40,20 @@
 			<groupId>com.kunlun</groupId>
 			<artifactId>kunlun-common-swagger</artifactId>
 		</dependency>
-		<!-- feign / event 本服务暂不用，按需再加 -->
+
+		<!-- ===== OpenFeign — base 调 auth 初始化管理员（步骤22）===== -->
+		<!-- common-feign 带 openfeign starter + FeignContextInterceptor（发送端透传上下文） -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-common-feign</artifactId>
+		</dependency>
+
+		<!-- ===== kunlun-auth-api — auth 服务的 Feign 契约（TenantInitApi + DTO） ===== -->
+		<dependency>
+			<groupId>com.kunlun</groupId>
+			<artifactId>kunlun-auth-api</artifactId>
+		</dependency>
+		<!-- event 本服务暂不用，按需再加 -->
 
 		<!-- ===== Spring Web ===== -->
 		<dependency>

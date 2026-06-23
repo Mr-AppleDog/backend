@@ -4,26 +4,32 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.kunlun.auth.api.dto.TenantInitDTO;
 import com.kunlun.base.constant.BaseConstant;
 import com.kunlun.base.converter.TenantConverter;
 import com.kunlun.base.enums.LicenseType;
 import com.kunlun.base.enums.SaasErrorCode;
 import com.kunlun.base.enums.TenantStatus;
+import com.kunlun.base.feign.AuthFeignClient;
 import com.kunlun.base.mapper.TenantMapper;
 import com.kunlun.base.model.criteria.TenantCriteria;
 import com.kunlun.base.model.dto.TenantCreateDTO;
+import com.kunlun.base.model.dto.TenantRegisterDTO;
 import com.kunlun.base.model.dto.TenantUpdateDTO;
 import com.kunlun.base.model.entity.Plan;
 import com.kunlun.base.model.entity.Tenant;
 import com.kunlun.base.model.vo.TenantVO;
 import com.kunlun.base.service.PlanService;
 import com.kunlun.base.service.TenantService;
+import com.kunlun.common.core.exception.BaseException;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.core.response.PageResult;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,10 +41,12 @@ import java.util.List;
  * ⚠️ Tenant 实体的 tenantId 字段用 @TableField(exist=false) → 不映射到数据库
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> implements TenantService {
 
     private final PlanService planService;
+    private final AuthFeignClient authFeignClient;          // Feign 调 auth 初始化管理员（步骤22）
 
     @Override
     public Long createTenant(TenantCreateDTO dto) {
@@ -77,6 +85,54 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
 
         save(tenant);
         return tenant.getId();
+    }
+
+    /**
+     * 租户自助注册 — 建租户(无套餐,TRIAL) + Feign 调 auth 建管理员
+     *
+     * ⚠️ 与 createTenant 完全分开：
+     *   createTenant = 平台后台建租户（可选套餐，不建管理员）
+     *   registerTenant = 租户自助注册（无套餐 + 建管理员），公开接口
+     *   两者不互调、不复用
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long registerTenant(TenantRegisterDTO dto) {
+        // ① 校验租户编码唯一（sys_tenant 是平台级表，不受租户隔离 → 全局查）
+        TenantCriteria tc = new TenantCriteria();
+        tc.setTenantCode(dto.getTenantCode());
+        BizAssert.isNull(getOne(QueryBuilder.build(tc)), SaasErrorCode.TENANT_CODE_EXISTS);
+
+        // ② 建租户（无套餐，试用默认值）— Converter 同名字段拷贝，业务默认值由 Service 补（规则7）
+        Tenant tenant = TenantConverter.INSTANCE.toEntity(dto);
+        tenant.setLicenseType(LicenseType.TRIAL.getValue());
+        tenant.setStatus(TenantStatus.NORMAL.getValue());
+        tenant.setMaxUsers(BaseConstant.DEFAULT_MAX_USERS);
+        tenant.setMaxOrgDepth(BaseConstant.DEFAULT_MAX_ORG_DEPTH);
+        tenant.setExpireTime(LocalDateTime.now().plusDays(BaseConstant.TRIAL_DAYS));
+        // 不设 planId → 注册不绑套餐（登录后走 subscribePlan）
+        save(tenant);
+        Long tenantId = tenant.getId();
+
+        // ③ Feign 调 auth 初始化管理员（跨服务，不在本地事务提交后才调 → 见文档 4.5）
+        TenantInitDTO initDTO = new TenantInitDTO();
+        initDTO.setTenantId(tenantId);
+        initDTO.setUsername(dto.getAdminPhone());      // 手机号即账号
+        initDTO.setPassword(dto.getAdminPassword());
+        initDTO.setRealName(dto.getAdminRealName());
+        initDTO.setPhone(dto.getAdminPhone());
+        initDTO.setEmail(dto.getAdminEmail());
+        initDTO.setModuleCodes(List.of());   // 本步不开应用，留空（步骤23 用）
+
+        try {
+            authFeignClient.initTenant(initDTO);
+        } catch (Exception e) {
+            log.error("初始化租户管理员失败，回滚 base 事务。tenantId={}", tenantId, e);
+            // 抛异常 → @Transactional 回滚 ①②（租户也不留）→ 开通原子性
+            throw new BaseException(SaasErrorCode.TENANT_INIT_FAILED);
+        }
+
+        return tenantId;
     }
 
     @Override

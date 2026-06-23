@@ -1,5 +1,6 @@
 package com.kunlun.auth.converter;
 
+import com.kunlun.auth.api.dto.TenantInitDTO;
 import com.kunlun.auth.model.dto.RegisterDTO;
 import com.kunlun.auth.model.entity.User;
 import com.kunlun.auth.model.vo.LoginVO;
@@ -44,4 +45,11 @@ public interface UserConverter extends BaseConverter<RegisterDTO, User> {
     @Mapping(source = "id", target = "userId")
     @Mapping(source = "realName", target = "userName")
     UserInfoVO toUserInfoVO(User user);
+
+    /**
+     * 初始化入参 → User（TenantInitDTO 是第二种入参）
+     * 同名字段自动拷贝：username/password/realName/phone/email（tenantId 同名也会拷贝，Service 再显式 set 覆盖）
+     * 密码加密不在 Converter 处理 → Service 调完 Converter 再覆盖 password（规则7）
+     */
+    User toEntity(TenantInitDTO dto);
 }
