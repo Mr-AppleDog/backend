@@ -1,5 +1,7 @@
 package com.kunlun.common.mybatis.constant;
 
+import java.util.Set;
+
 /**
  * 数据库级常量 — 数据库字段名、分页默认值、超级租户ID
  *
@@ -34,10 +36,20 @@ public final class MybatisConstant {
     /** 祖先路径字段名 — 树形查询用 LIKE '0,100,%' */
     public static final String ANCESTORS_FIELD = "ancestors";
 
-    // ===== 租户忽略表 =====
+    // ===== 租户忽略表（平台级表集合） =====
 
-    /** 租户表本身不应被租户拦截器过滤 — 否则管理员只能看到自己所在的租户 */
-    public static final String IGNORE_TENANT_TABLE = "sys_tenant";
+    /**
+     * 平台级表集合 — 这些表的数据对所有租户共享（套餐、租户表本身等）
+     * TenantLineHandlerImpl.ignoreTable() 用 contains 判断 → 命中则不拼 WHERE tenant_id=?
+     *
+     * ⚠️ 2026-06-23 步骤21 升级：从单值 IGNORE_TENANT_TABLE(String) 改为集合 IGNORE_TENANT_TABLES(Set)
+     *   原因：平台级表增多（sys_tenant → 加 sys_plan / sys_plan_module）
+     */
+    public static final Set<String> IGNORE_TENANT_TABLES = Set.of(
+            "sys_tenant",        // 租户表本身（定义 tenant_id 的表）
+            "sys_plan",           // 套餐定义（平台级，所有租户共享）
+            "sys_plan_module"     // 套餐-模块矩阵（平台级）
+    );
 
     // ===== HTTP Header（租户相关） =====
 

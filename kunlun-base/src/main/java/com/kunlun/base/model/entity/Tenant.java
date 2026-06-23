@@ -52,6 +52,9 @@ public class Tenant extends BaseEntity {
     /** 许可证类型 — 0=试用 1=标准 2=高级（对应 LicenseType 枚举） */
     private Integer licenseType;
 
+    /** 套餐ID — 关联 sys_plan.id（步骤21）→ 租户的能力边界由套餐决定 */
+    private Long planId;
+
     /** 租户状态 — 0=正常 1=暂停 2=过期（对应 TenantStatus 枚举） */
     private Integer status;
 

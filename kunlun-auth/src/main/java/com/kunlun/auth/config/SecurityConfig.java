@@ -25,7 +25,7 @@ import java.io.IOException;
 /**
  * Spring Security 配置 — 替换原手写 AuthFilter
  *
- * ⚠️ 白名单（permitAll）：/auth/login, /auth/register, /internal/**, swagger
+ * ⚠️ 白名单（permitAll）：/v1/auth/login, /v1/auth/register, /internal/**, swagger
  *   → 原 AuthFilter.WHITE_LIST 迁移到这里
  * ⚠️ 权限：本步先到 authenticated（登录即可），方法级 @PreAuthorize 后续逐步标注
  * ⚠️ 无状态（STATELESS）：JWT 不用 session
@@ -58,8 +58,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // 白名单（原 AuthFilter.WHITE_LIST）
                 .requestMatchers(
-                    "/auth/login",
-                    "/auth/register",
+                    "/v1/auth/login",
+                    "/v1/auth/register",
                     "/internal/**",        // Feign 内部接口（步骤22）
                     "/doc.html",
                     "/swagger-ui/**",

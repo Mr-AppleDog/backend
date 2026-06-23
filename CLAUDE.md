@@ -398,6 +398,49 @@ Converter 接口规范：
   改 Entity/VO/DTO 字段 → Converter 自动跟进（同名无需改，不同名漏改编译期报错，类型安全）
 ```
 
+### 规则8：Controller 不抽类级父路径，每个方法写全路径（含 /v1 版本前缀）
+
+```
+禁止在 Controller 类上加 @RequestMapping("/xxx") 抽取公共父路径；
+每个接口方法的映射注解（@GetMapping/@PostMapping/@PutMapping/@DeleteMapping）必须直接写完整 URL 路径。
+
+为什么：
+  类级父路径把一个接口的完整 URL 拆成两半（类上一半 + 方法上一半），
+  定位接口时要心算拼接，grep @RequestMapping("/plan") 也只能看到前缀、看不到完整接口；
+  方法上直接写全路径 → 点开任意方法一眼看到完整 URL → 定位/联调/排错都快。
+
+禁止：
+  ❌ @RequestMapping("/plan")              ← 类级父路径（公共前缀）
+     public class PlanController {
+         @PostMapping                      ← 裸注解，路径靠类前缀拼接
+         @GetMapping("/{id}")              ← 只有后一半，完整 URL 要拼 /plan + /{id}
+         @GetMapping("/list")
+         @PutMapping("/{id}/modules")
+     }
+
+允许：
+  ✅ public class PlanController {                  ← 类上只有 @RestController/@Tag/@RequiredArgsConstructor，无 @RequestMapping
+         @PostMapping("/v1/plan")                   ← 完整 URL（含版本前缀）直接写在方法上
+         @GetMapping("/v1/plan/{id}")               ← 一眼看到完整路径
+         @GetMapping("/v1/plan/list")
+         @PutMapping("/v1/plan/{id}/modules")
+     }
+
+版本化（v1 前缀 + 版本子包）：
+  Controller 按版本分包子：com.kunlun.{module}.controller.v1（前端 HTTP API）
+  每个方法路径加版本前缀：/v1/资源/...（如 /v1/plan、/v1/auth/login）
+  扩 v2 时：新建 controller.v2 子包 + 方法路径改 /v2/...（v1 保留、新旧并存，前端按需切版本）
+  RPC（Feign 远程调用）接口：放 controller.rpc 子包，路径走 /internal/**，不参与 v1/v2 版本管理
+  版本前缀影响 SecurityConfig：permitAll 白名单要同步带前缀（如 /v1/auth/login）
+
+原则：
+  Controller 类上不写 @RequestMapping，只留 @RestController/@Tag/@RequiredArgsConstructor
+  方法映射注解的 path 永远是完整路径（含版本前缀 + 资源名，如 /v1/plan、/v1/auth/login、/v1/tenant/list）
+  改某个接口路径 → 只改那个方法的注解，不影响同 Controller 其他接口
+  路径前缀一致是巧合不是约束 → 不为"省几个字"牺牲"一眼能定位完整 URL"
+  ✅ 历史迁移已完成：6 个 Controller 已从类级 @RequestMapping 迁到方法级全路径，并 v1 化（controller.v1 子包 + /v1 路径）
+```
+
 ### 各模块单一职责
 
 ```
@@ -524,3 +567,5 @@ backend/
 | 2026-06-22 | 步骤20：引入 MapStruct，新增规则7（对象映射必须用 Converter）；BaseConverter<D,E> 基类归 kunlun-common-mybatis（toEntity/toDto+集合+partialUpdate+clone）；父POM 加 maven-compiler-plugin annotationProcessorPaths（lombok→binding→mapstruct-processor）；4 个子 Converter 替换所有手写 setter 映射；TenantServiceImpl.updateTenant 9个if→toUpdateEntity |
 | 2026-06-23 | 校正进度标注：① 编号体系统一以实际 dev 文档为准（14认证/15校验/16RBAC/17QueryBuilder/18防暴力/19base/20MapStruct）；② 阶段重新划分——插入 Phase 4「通用后台」（组织架构树/字典/数据权限），原 Phase 4/5/6 顺延为 Phase 5/6/7，DataScope 并入 Phase 4 步骤27；③ 同步校正 00-阅读指南.md / 架构总览.md / CLAUDE.md 三处滞后的阶段定位与步骤状态（此前均停留在「Phase1完成/准备进Phase2」，实际已推进至步骤20） |
 | 2026-06-23 | 将产品形态「应用市场平台」写入架构总览作为北极星：§1 新增「产品形态：应用市场平台」子标题（租户注册→应用市场→开通应用→独立应用运行 流程图 + 关键设计）；§3 业务模块注释改 Phase 7 + 补商城/博客示例；Phase 7 段呼应产品形态并补应用市场前端缺失项 |
+| 2026-06-23 | CLAUDE.md新增规则8：Controller 不抽类级父路径，每个方法写全路径（禁止类上 @RequestMapping("/xxx")，方法注解直接写完整 URL，便于一眼定位接口）；历史 6 个 Controller 仍用旧式，待逐步迁移（仅动注解、不改 URL） |
+| 2026-06-23 | 执行规则8迁移：6 个 Controller 去类级 @RequestMapping、方法注解写全路径（URL 不变）；并引入 API 版本管理：Controller 移入 controller.v1 子包、方法路径加 /v1 前缀（/v1/auth/login 等），SecurityConfig 白名单同步改 /v1/auth/login、/v1/auth/register；RPC 接口预留 controller.rpc 子包（步骤22），不参与 v1 版本 |

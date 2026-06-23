@@ -9,6 +9,7 @@ import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.ReportingPolicy;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;
@@ -21,10 +22,13 @@ import java.util.List;
  *    → 本接口只写 Tenant 特有的：toVO（单体+集合）、toUpdateEntity
  *
  * ⚠️ MapStruct 在编译期生成 TenantConverterImpl（实现这些方法，含继承来的）
- * ⚠️ @Mapper 注解的 componentModel 默认 "default" → 用 INSTANCE 静态字段，不进 Spring 容器
+ * ⚠️ @Mapper 的 componentModel 默认 "default" → 用 INSTANCE 静态字段，不进 Spring 容器
  *    （Converter 无状态，没必要注册成 Bean）
+ *
+ * ⚠️ unmappedTargetPolicy/unmappedSourcePolicy = IGNORE 在 @Mapper 注解上声明
+ *    （-A 选项会被 javac 判为"未识别处理器"丢弃，注解属性才可靠生效）
  */
-@Mapper
+@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, unmappedSourcePolicy = ReportingPolicy.IGNORE)
 public interface TenantConverter extends BaseConverter<TenantCreateDTO, Tenant> {
 
     /** 静态单例 — 所有调用走 TenantConverter.INSTANCE.xxx() */

@@ -92,8 +92,8 @@ public class TenantLineHandlerImpl implements TenantLineHandler {
             return true;
         }
 
-        // 租户表本身不应被过滤 → 否则管理员只能看到自己所在的租户
-        if (MybatisConstant.IGNORE_TENANT_TABLE.equals(tableName)) {
+        // 平台级表（套餐/矩阵/租户表本身）→ 不隔离
+        if (MybatisConstant.IGNORE_TENANT_TABLES.contains(tableName)) {
             return true;
         }
 

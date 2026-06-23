@@ -13,8 +13,10 @@ import com.kunlun.base.mapper.TenantMapper;
 import com.kunlun.base.model.criteria.TenantCriteria;
 import com.kunlun.base.model.dto.TenantCreateDTO;
 import com.kunlun.base.model.dto.TenantUpdateDTO;
+import com.kunlun.base.model.entity.Plan;
 import com.kunlun.base.model.entity.Tenant;
 import com.kunlun.base.model.vo.TenantVO;
+import com.kunlun.base.service.PlanService;
 import com.kunlun.base.service.TenantService;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.core.response.PageResult;
@@ -36,6 +38,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> implements TenantService {
 
+    private final PlanService planService;
+
     @Override
     public Long createTenant(TenantCreateDTO dto) {
         // 检查租户编码唯一性（全局唯一，不受租户隔离）
@@ -55,6 +59,20 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
         // 试用版过期时间计算
         if (ObjectUtil.equal(tenant.getLicenseType(), LicenseType.TRIAL.getValue())) {
             tenant.setExpireTime(LocalDateTime.now().plusDays(BaseConstant.TRIAL_DAYS));
+        }
+
+        // 若指定套餐 → 从套餐继承 licenseType/maxUsers/时长，覆盖默认（步骤21）
+        // ⚠️ 步骤22「开通流程」会做完整开通（建租户+初始化管理员/菜单+继承套餐），本步只支持关联
+        if (ObjectUtil.isNotNull(dto.getPlanId())) {
+            Plan plan = planService.getById(dto.getPlanId());
+            BizAssert.notNull(plan, SaasErrorCode.PLAN_NOT_FOUND);
+            tenant.setPlanId(dto.getPlanId());
+            tenant.setLicenseType(plan.getPlanType());
+            tenant.setMaxUsers(plan.getMaxUsers());
+            // 套餐时长 → 过期时间（0=永久，不设 expireTime）
+            if (ObjectUtil.isNotNull(plan.getDurationDays()) && plan.getDurationDays() > 0) {
+                tenant.setExpireTime(LocalDateTime.now().plusDays(plan.getDurationDays()));
+            }
         }
 
         save(tenant);

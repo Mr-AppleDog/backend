@@ -7,6 +7,7 @@ import com.kunlun.common.mybatis.converter.BaseConverter;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
 import org.mapstruct.factory.Mappers;
 
 import java.util.ArrayList;
@@ -19,8 +20,10 @@ import java.util.ArrayList;
  *    → 本接口只写 Menu 特有的：toTreeVO + @AfterMapping 初始化 children
  *
  * ⚠️ MenuTreeVO 多 children 字段（Menu 没有）→ @AfterMapping 初始化空 list
+ *
+ * ⚠️ unmapped 策略在 @Mapper 注解上声明（-A 选项会被 javac 丢弃，注解属性可靠生效）
  */
-@Mapper
+@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, unmappedSourcePolicy = ReportingPolicy.IGNORE)
 public interface MenuConverter extends BaseConverter<MenuCreateDTO, Menu> {
 
     MenuConverter INSTANCE = Mappers.getMapper(MenuConverter.class);

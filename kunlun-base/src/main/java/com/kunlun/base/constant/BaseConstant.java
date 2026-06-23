@@ -26,6 +26,14 @@ public final class BaseConstant {
     /** 试用许可证默认天数 */
     public static final int TRIAL_DAYS = 30;
 
+    // ===== 套餐（步骤21）=====
+
+    /** 默认套餐时长天数 — 标准版默认365天（试用版由 licenseType 单独走 TRIAL_DAYS） */
+    public static final int DEFAULT_PLAN_DURATION_DAYS = 365;
+
+    /** 默认存储配额（MB）— 标准版 */
+    public static final int DEFAULT_MAX_STORAGE_MB = 10240;
+
     // ===== 禁止实例化 =====
 
     private BaseConstant() {

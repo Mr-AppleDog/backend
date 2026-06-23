@@ -40,6 +40,9 @@ public class TenantCreateDTO {
     /** 许可证类型 — 0=试用 1=标准 2=高级（默认试用） */
     private Integer licenseType;
 
+    /** 套餐ID（可选）— 指定套餐时从套餐继承 licenseType/maxUsers/时长（步骤21） */
+    private Long planId;
+
     /** 用户配额（默认100） */
     private Integer maxUsers;
 

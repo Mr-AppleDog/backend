@@ -35,6 +35,10 @@ public class TenantCriteria extends BaseCriteria<Tenant> {
     @Query(type = QueryType.EQ)
     private Integer licenseType;
 
+    /** 按套餐ID筛选（平台级查询：哪些租户用了某套餐） */
+    @Query(type = QueryType.EQ)
+    private Long planId;
+
     /** 联系人模糊搜索 */
     @Query(type = QueryType.LIKE)
     private String contactName;

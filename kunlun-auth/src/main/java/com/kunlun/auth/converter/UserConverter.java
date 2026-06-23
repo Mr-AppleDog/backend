@@ -7,6 +7,7 @@ import com.kunlun.auth.model.vo.UserInfoVO;
 import com.kunlun.common.mybatis.converter.BaseConverter;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
 import org.mapstruct.factory.Mappers;
 
 /**
@@ -19,8 +20,10 @@ import org.mapstruct.factory.Mappers;
  * ⚠️ 字段不同名用 @Mapping(source, target) 声明
  * ⚠️ 非实体字段（token / roles / permissions）不在 Converter 处理 → Service 补
  * ⚠️ 密码加密不在 Converter 处理 → Service 调完 Converter 再覆盖 password
+ *
+ * ⚠️ unmapped 策略在 @Mapper 注解上声明（-A 选项会被 javac 丢弃，注解属性可靠生效）
  */
-@Mapper
+@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, unmappedSourcePolicy = ReportingPolicy.IGNORE)
 public interface UserConverter extends BaseConverter<RegisterDTO, User> {
 
     UserConverter INSTANCE = Mappers.getMapper(UserConverter.class);

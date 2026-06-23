@@ -1,4 +1,4 @@
-package com.kunlun.base.controller;
+package com.kunlun.base.controller.v1;
 
 import com.kunlun.base.model.criteria.TenantCriteria;
 import com.kunlun.base.model.dto.TenantCreateDTO;
@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.*;
  */
 @Tag(name = "租户管理", description = "平台管理员创建/管理租户")
 @RestController
-@RequestMapping("/tenant")
 @RequiredArgsConstructor
 public class TenantController {
 
@@ -33,14 +32,14 @@ public class TenantController {
 
     @Operation(summary = "创建租户")
     @AuditLog(module = "租户", value = "创建租户", type = OperationType.INSERT)
-    @PostMapping
+    @PostMapping("/v1/tenant")
     public Result<Long> createTenant(@Valid @RequestBody TenantCreateDTO dto) {
         return Result.success(tenantService.createTenant(dto));
     }
 
     @Operation(summary = "更新租户")
     @AuditLog(module = "租户", value = "更新租户", type = OperationType.UPDATE)
-    @PutMapping
+    @PutMapping("/v1/tenant")
     public Result<Void> updateTenant(@Valid @RequestBody TenantUpdateDTO dto) {
         tenantService.updateTenant(dto);
         return Result.success();
@@ -48,7 +47,7 @@ public class TenantController {
 
     @Operation(summary = "暂停租户")
     @AuditLog(module = "租户", value = "暂停租户", type = OperationType.UPDATE)
-    @PostMapping("/{id}/suspend")
+    @PostMapping("/v1/tenant/{id}/suspend")
     public Result<Void> suspendTenant(@PathVariable Long id) {
         tenantService.suspendTenant(id);
         return Result.success();
@@ -56,20 +55,20 @@ public class TenantController {
 
     @Operation(summary = "恢复租户")
     @AuditLog(module = "租户", value = "恢复租户", type = OperationType.UPDATE)
-    @PostMapping("/{id}/resume")
+    @PostMapping("/v1/tenant/{id}/resume")
     public Result<Void> resumeTenant(@PathVariable Long id) {
         tenantService.resumeTenant(id);
         return Result.success();
     }
 
     @Operation(summary = "查询租户详情")
-    @GetMapping("/{id}")
+    @GetMapping("/v1/tenant/{id}")
     public Result<TenantVO> getTenant(@PathVariable Long id) {
         return Result.success(tenantService.getTenantDetail(id));
     }
 
     @Operation(summary = "分页查询租户列表")
-    @GetMapping("/list")
+    @GetMapping("/v1/tenant/list")
     public Result<PageResult<TenantVO>> listTenants(TenantCriteria criteria,
                                                      @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_NUM + "") int pageNum,
                                                      @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_SIZE + "") int pageSize) {

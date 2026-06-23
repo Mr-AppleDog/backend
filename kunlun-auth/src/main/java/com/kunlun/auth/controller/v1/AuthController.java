@@ -1,4 +1,4 @@
-package com.kunlun.auth.controller;
+package com.kunlun.auth.controller.v1;
 
 import com.kunlun.auth.model.dto.LoginDTO;
 import com.kunlun.auth.model.dto.RegisterDTO;
@@ -13,7 +13,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -28,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Tag(name = "认证", description = "注册、登录")
 @RestController
-@RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
@@ -36,14 +34,14 @@ public class AuthController {
 
     @Operation(summary = "用户注册")
     @AuditLog(module = "认证", value = "用户注册", type = OperationType.INSERT)
-    @PostMapping("/register")
+    @PostMapping("/v1/auth/register")
     public Result<Long> register(@Valid @RequestBody RegisterDTO dto) {
         return Result.success(userService.register(dto));
     }
 
     @Operation(summary = "用户登录")
     @AuditLog(module = "认证", value = "用户登录", type = OperationType.LOGIN, recordParam = false)
-    @PostMapping("/login")
+    @PostMapping("/v1/auth/login")
     public Result<LoginVO> login(@Valid @RequestBody LoginDTO dto) {
         return Result.success(userService.login(dto));
     }
