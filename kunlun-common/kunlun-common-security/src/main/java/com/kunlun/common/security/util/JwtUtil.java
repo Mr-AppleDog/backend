@@ -1,7 +1,7 @@
 package com.kunlun.common.security.util;
 
 import com.kunlun.common.security.constant.SecurityConstant;
-import com.kunlun.common.security.context.SecurityContext;
+import com.kunlun.common.security.context.LoginUser;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -100,24 +100,26 @@ public class JwtUtil {
     // ===== 辅助方法 =====
 
     /**
-     * 从Token中提取用户信息并设置到SecurityContext
+     * 从Token解析出LoginUser（供JwtAuthenticationFilter构造认证信息）
      *
-     * 认证过滤器的典型用法：
-     *   String token = request.getHeader("Authorization").substring(7);
-     *   jwtUtil.setContextFromToken(token);
-     *   → SecurityContext.getUserId() 就可以用了
+     * ⚠️ 改造点（Spring Security 迁移）：原 setContextFromToken 设自定义 SecurityContext
+     *   → 现改为返回 LoginUser → 由 JwtAuthenticationFilter 设入 SecurityContextHolder
+     *
+     * ⚠️ authorities(permissions) 不存 token → token 只存 userId/userName/tenantId
+     *   → permissions 由 UserDetailsService 登录时加载（filter 请求时重建 LoginUser，permissions 留空）
      *
      * @param token JWT Token字符串
+     * @return LoginUser（含 userId/userName/tenantId）
      */
-    public void setContextFromToken(String token) {
+    public LoginUser parseToLoginUser(String token) {
         Claims claims = parseToken(token);
 
-        Long userId = claims.get(SecurityConstant.CLAIM_USER_ID, Long.class);
-        String userName = claims.get(SecurityConstant.CLAIM_USER_NAME, String.class);
-        Long tenantId = claims.get(SecurityConstant.CLAIM_TENANT_ID, Long.class);
-
-        SecurityContext.set(userId, userName, tenantId);
-        log.debug("JWT解析成功: userId={}, userName={}, tenantId={}", userId, userName, tenantId);
+        LoginUser loginUser = new LoginUser();
+        loginUser.setUserId(claims.get(SecurityConstant.CLAIM_USER_ID, Long.class));
+        loginUser.setRealName(claims.get(SecurityConstant.CLAIM_USER_NAME, String.class));
+        loginUser.setTenantId(claims.get(SecurityConstant.CLAIM_TENANT_ID, Long.class));
+        log.debug("JWT解析成功: userId={}, userName={}, tenantId={}", loginUser.getUserId(), loginUser.getRealName(), loginUser.getTenantId());
+        return loginUser;
     }
 
     /**

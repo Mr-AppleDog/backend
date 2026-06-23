@@ -2,7 +2,7 @@ package com.kunlun.common.mybatis.config;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import com.kunlun.common.mybatis.constant.MybatisConstant;
-import com.kunlun.common.security.context.SecurityContext;
+import com.kunlun.common.security.context.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.stereotype.Component;
@@ -24,15 +24,15 @@ import java.time.LocalDateTime;
  *   strictInsertFill → 只在字段为null时填充（不覆盖手动值）
  *   strictUpdateFill → 只在字段为null时填充（不覆盖手动值）
  *
- * ⚠️ 审计字段来源 — SecurityContext（ThreadLocal中的当前登录用户信息）
- *   tenantId     ← SecurityContext.getTenantId()
- *   createBy     ← SecurityContext.getUserId()
- *   createByName ← SecurityContext.getUserName()
- *   updateBy     ← SecurityContext.getUserId()
- *   updateByName ← SecurityContext.getUserName()
+ * ⚠️ 审计字段来源 — SecurityUtils（ThreadLocal中的当前登录用户信息）
+ *   tenantId     ← SecurityUtils.getTenantId()
+ *   createBy     ← SecurityUtils.getUserId()
+ *   createByName ← SecurityUtils.getUserName()
+ *   updateBy     ← SecurityUtils.getUserId()
+ *   updateByName ← SecurityUtils.getUserName()
  *
  * ⚠️ 无登录场景的处理：
- *   SecurityContext.getUserId() == null → 系统初始化/定时任务
+ *   SecurityUtils.getUserId() == null → 系统初始化/定时任务
  *   → strictInsertFill 只填充null → 字段保持null → 不报错
  *   → 等有登录场景时才填充 → 灵活
  *
@@ -54,18 +54,18 @@ public class AutoFillMetaObjectHandler implements MetaObjectHandler {
 
         // ===== 租户 =====
 
-        // tenantId — 从SecurityContext获取当前租户ID
-        Long tenantId = SecurityContext.getTenantId();
+        // tenantId — 从SecurityUtils获取当前租户ID
+        Long tenantId = SecurityUtils.getTenantId();
         this.strictInsertFill(metaObject, "tenantId", Long.class, tenantId);
 
         // ===== 创建审计（INSERT时填充，不再修改） =====
 
-        // createBy — 从SecurityContext获取当前用户ID
-        Long userId = SecurityContext.getUserId();
+        // createBy — 从SecurityUtils获取当前用户ID
+        Long userId = SecurityUtils.getUserId();
         this.strictInsertFill(metaObject, "createBy", Long.class, userId);
 
-        // createByName — 从SecurityContext获取当前用户姓名（快照）
-        String userName = SecurityContext.getUserName();
+        // createByName — 从SecurityUtils获取当前用户姓名（快照）
+        String userName = SecurityUtils.getUserName();
         this.strictInsertFill(metaObject, "createByName", String.class, userName);
 
         // createTime — 创建时间
@@ -101,12 +101,12 @@ public class AutoFillMetaObjectHandler implements MetaObjectHandler {
     public void updateFill(MetaObject metaObject) {
         log.debug("MyBatis-Plus 自动填充: UPDATE操作");
 
-        // updateBy — 更新人ID（从SecurityContext获取当前操作人）
-        Long userId = SecurityContext.getUserId();
+        // updateBy — 更新人ID（从SecurityUtils获取当前操作人）
+        Long userId = SecurityUtils.getUserId();
         this.strictUpdateFill(metaObject, "updateBy", Long.class, userId);
 
         // updateByName — 更新人姓名快照
-        String userName = SecurityContext.getUserName();
+        String userName = SecurityUtils.getUserName();
         this.strictUpdateFill(metaObject, "updateByName", String.class, userName);
 
         // updateTime — 更新时间

@@ -14,3 +14,6 @@ Thumbs.db
 
 # Local config (sensitive)
 application-local.yml
+
+# Claude Code local workspace
+.claude/

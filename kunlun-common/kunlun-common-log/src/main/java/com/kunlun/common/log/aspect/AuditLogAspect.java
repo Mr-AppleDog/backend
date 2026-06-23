@@ -3,7 +3,7 @@ package com.kunlun.common.log.aspect;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import com.kunlun.common.log.annotation.AuditLog;
-import com.kunlun.common.security.context.SecurityContext;
+import com.kunlun.common.security.context.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -106,10 +106,10 @@ public class AuditLogAspect {
      */
     private void record(ProceedingJoinPoint joinPoint, AuditLog auditLog,
                         Object result, Throwable error, long cost) {
-        // 操作人 — 从 SecurityContext 取（无登录场景为 null）
-        Long userId = SecurityContext.getUserId();
-        String userName = SecurityContext.getUserName();
-        Long tenantId = SecurityContext.getTenantId();
+        // 操作人 — 从 SecurityUtils 取（无登录场景为 null）
+        Long userId = SecurityUtils.getUserId();
+        String userName = SecurityUtils.getUserName();
+        Long tenantId = SecurityUtils.getTenantId();
 
         // 参数 — recordParam=true 才记录（大参数场景可关闭）
         String params = auditLog.recordParam()

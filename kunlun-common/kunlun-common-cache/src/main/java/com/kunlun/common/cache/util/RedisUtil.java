@@ -3,7 +3,7 @@ package com.kunlun.common.cache.util;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.kunlun.common.cache.constant.CacheConstant;
-import com.kunlun.common.security.context.SecurityContext;
+import com.kunlun.common.security.context.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
@@ -49,11 +49,11 @@ public class RedisUtil {
      * 构建租户隔离 key — 所有 WithTenant 方法的内部入口
      *
      * 拼接规则：
-     *   SecurityContext 有 tenantId → kunlun:tenant:{tenantId}:{key}
-     *   SecurityContext 无 tenantId → kunlun:global:{key}
+     *   SecurityUtils 有 tenantId → kunlun:tenant:{tenantId}:{key}
+     *   SecurityUtils 无 tenantId → kunlun:global:{key}
      *
      * ⚠️ 无租户上下文走 global 段（不报错）：
-     *   系统初始化、定时任务、无登录接口 → SecurityContext.getTenantId() == null
+     *   系统初始化、定时任务、无登录接口 → SecurityUtils.getTenantId() == null
      *   → 这些场景的缓存不属于任何租户 → 放 global 段
      *   → 而不是硬拼 tenant:null → key 变得难看且无法区分租户
      *
@@ -61,7 +61,7 @@ public class RedisUtil {
      * @return 完整的、带租户隔离的 Redis key
      */
     public String buildTenantKey(String key) {
-        Long tenantId = SecurityContext.getTenantId();
+        Long tenantId = SecurityUtils.getTenantId();
 
         // 无租户上下文 → 全局 key
         if (ObjectUtil.isNull(tenantId)) {

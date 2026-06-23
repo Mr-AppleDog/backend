@@ -46,8 +46,8 @@
 - **项目名**：昆仑（Kunlun）校园 SaaS 平台
 - **技术栈**：Java 17 + Spring Boot 3.3.6 + MyBatis-Plus + Maven 多模块
 - **架构思想**：底座提供通用能力 → 项目只写业务 → 自动获得 SaaS 特性
-- **当前阶段**：Phase 1 — 通用基础设施搭建
-- **当前步骤**：Phase 1 共享层 8 个库已全部完成（步骤01-13），下一步进 Phase 2（kunlun-auth 认证服务）
+- **当前阶段**：Phase 2 已完成，Phase 3 进行中（SaaS核心）
+- **当前步骤**：步骤01-20已完成（Phase1共享库 + Phase2认证服务 + Phase3起步：base骨架/租户CRUD + MapStruct）。下一步：步骤21 租户套餐体系
 
 ---
 
@@ -471,31 +471,31 @@ kunlun-common-event         → 只管 Spring Event / MQ桥接
 
 ```
 backend/
-├── pom.xml                              ← 父POM（packaging=pom）
-├── kunlun-common/
+├── pom.xml                              ← 父POM（packaging=pom，Spring Boot 3.3.6）
+├── kunlun-common/                       ← ✅ Phase 1 共享层 8 库全部完成（步骤01-13）
 │   ├── pom.xml                          ← 聚合层POM（packaging=pom）
-│   └── kunlun-common-core/              ← ✅ 已完成（待重构：03修订版）
-│       ├── pom.xml
-│       └── src/main/java/com/kunlun/common/core/
-│           ├── response/
-│           │   ├── Result.java           ← 待重构：success硬编码200，fail用IErrorCode
-│           │   ├── ResultCode.java       ← 待重构：删SUCCESS，实现IErrorCode
-│           │   ├── PageResult.java       ← 不变
-│           │   └── IErrorCode.java       ← 待新增：错误码接口
-│           └── exception/
-│               ├── BaseException.java    ← 待重构：只接受IErrorCode
-│               ├── BizAssert.java        ← 待重构：只接受IErrorCode，用Hutool判空
-│               └── GlobalExceptionHandler.java ← 待重构：使用IErrorCode
-│   └── kunlun-common-security/           ← 目录已创建，内容待填充
+│   ├── kunlun-common-core/              ←   Result/IErrorCode/ResultCode/BizAssert/BaseException/异常体系
+│   ├── kunlun-common-security/         ←   JwtUtil/SecurityContext/SecurityConstant
+│   ├── kunlun-common-mybatis/          ←   MybatisPlusConfig/TenantLineHandler/BaseEntity/BaseService/MybatisConstant
+│   │                                       + BaseCriteria/QueryBuilder（步骤17）/BaseConverter（步骤20）插队
+│   ├── kunlun-common-cache/            ←   RedisConfig/RedisUtil/CacheConstant
+│   ├── kunlun-common-log/              ←   @AuditLog/AuditLogAspect
+│   ├── kunlun-common-swagger/          ←   Knife4jConfig
+│   ├── kunlun-common-feign/            ←   FeignContextInterceptor
+│   └── kunlun-common-event/            ←   BaseEvent/EventPublisher
+├── kunlun-auth/                         ← ✅ Phase 2 认证服务完成（步骤14-18）
+│   └── 登录/注册/JWT/AuthFilter/BCrypt + RBAC四表CRUD + 权限拦截 + 防暴力破解
+└── kunlun-base/                         ← ✅ Phase 3 起步完成（步骤19-20）
+    └── Tenant实体 + 租户CRUD + TenantConverter（MapStruct）
 ```
 
 ### 当前待执行的步骤
 
 ```
-步骤03修订 — 统一错误码体系重构
-  变更：IErrorCode接口 + ResultCode删SUCCESS + BizAssert/Result/BaseException全用IErrorCode
-  变更：BizAssert 用 Hutool 工具类判空（ObjectUtil/StrUtil/CollUtil/MapUtil）
-  变更：删掉所有接受裸字符串的方法
+步骤21 — 租户套餐体系（sys_plan 表 + 套餐定义 + 功能矩阵）
+  所属阶段：Phase 3 SaaS核心
+  前置：步骤19 base骨架 + 租户CRUD（已完成）
+  目标：租户可绑定套餐，套餐定义功能矩阵（哪些套餐包含哪些功能）
 ```
 
 ---
@@ -522,3 +522,5 @@ backend/
 | 2026-06-22 | CLAUDE.md新增规则6：查询构建只能经 QueryBuilder.build() 单一入口；禁止裸构造 QueryWrapper + .eq() 链式，也禁止在返回的 wrapper 上手写 .in()/.orderBy()/.isNotNull()；不支持的场景须增强 QueryBuilder，不在调用处绕过 |
 | 2026-06-22 | 规则6补充：禁止 .select() 字段投影，查询必须返回完整 Entity，字段筛选交给 VO 层 |
 | 2026-06-22 | 步骤20：引入 MapStruct，新增规则7（对象映射必须用 Converter）；BaseConverter<D,E> 基类归 kunlun-common-mybatis（toEntity/toDto+集合+partialUpdate+clone）；父POM 加 maven-compiler-plugin annotationProcessorPaths（lombok→binding→mapstruct-processor）；4 个子 Converter 替换所有手写 setter 映射；TenantServiceImpl.updateTenant 9个if→toUpdateEntity |
+| 2026-06-23 | 校正进度标注：① 编号体系统一以实际 dev 文档为准（14认证/15校验/16RBAC/17QueryBuilder/18防暴力/19base/20MapStruct）；② 阶段重新划分——插入 Phase 4「通用后台」（组织架构树/字典/数据权限），原 Phase 4/5/6 顺延为 Phase 5/6/7，DataScope 并入 Phase 4 步骤27；③ 同步校正 00-阅读指南.md / 架构总览.md / CLAUDE.md 三处滞后的阶段定位与步骤状态（此前均停留在「Phase1完成/准备进Phase2」，实际已推进至步骤20） |
+| 2026-06-23 | 将产品形态「应用市场平台」写入架构总览作为北极星：§1 新增「产品形态：应用市场平台」子标题（租户注册→应用市场→开通应用→独立应用运行 流程图 + 关键设计）；§3 业务模块注释改 Phase 7 + 补商城/博客示例；Phase 7 段呼应产品形态并补应用市场前端缺失项 |

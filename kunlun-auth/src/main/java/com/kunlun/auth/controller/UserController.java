@@ -7,7 +7,7 @@ import com.kunlun.auth.service.UserService;
 import com.kunlun.common.core.response.PageResult;
 import com.kunlun.common.core.response.Result;
 import com.kunlun.common.mybatis.constant.MybatisConstant;
-import com.kunlun.common.security.context.SecurityContext;
+import com.kunlun.common.security.context.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +40,7 @@ public class UserController {
     @Operation(summary = "获取当前用户信息 — 用户+角色+权限")
     @GetMapping("/info")
     public Result<UserInfoVO> getUserInfo() {
-        Long userId = SecurityContext.getUserId();
+        Long userId = SecurityUtils.getUserId();
         return Result.success(userService.getUserInfo(userId));
     }
 }

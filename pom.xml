@@ -152,6 +152,11 @@
 				<configuration>
 					<source>${java.version}</source>
 					<target>${java.version}</target>
+					<compilerArgs>
+						<!-- MapStruct：未映射的目标属性（审计字段/聚合字段）不报警告 -->
+						<arg>-Amapstruct.unmappedTargetPolicy=IGNORE</arg>
+						<arg>-Amapstruct.unmappedSourcePolicy=IGNORE</arg>
+					</compilerArgs>
 					<annotationProcessorPaths>
 						<!-- 顺序重要：Lombok 先跑（生成 getter/setter）→ MapStruct 再跑（读 getter/setter 生成 Converter 实现） -->
 						<path>

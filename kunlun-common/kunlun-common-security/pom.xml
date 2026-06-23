@@ -54,6 +54,12 @@
 			<artifactId>jjwt-jackson</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+
+		<!-- Spring Security — 认证/授权框架（替换手写 AuthFilter，Spring Security 迁移）-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
 	</dependencies>
 
 </project>
