@@ -2,12 +2,14 @@ package com.kunlun.auth.converter;
 
 import com.kunlun.auth.api.dto.TenantInitDTO;
 import com.kunlun.auth.model.dto.RegisterDTO;
+import com.kunlun.auth.model.dto.UserUpdateDTO;
 import com.kunlun.auth.model.entity.User;
 import com.kunlun.auth.model.vo.LoginVO;
 import com.kunlun.auth.model.vo.UserInfoVO;
 import com.kunlun.common.mybatis.converter.BaseConverter;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 import org.mapstruct.ReportingPolicy;
 import org.mapstruct.factory.Mappers;
 
@@ -52,4 +54,10 @@ public interface UserConverter extends BaseConverter<RegisterDTO, User> {
      * 密码加密不在 Converter 处理 → Service 调完 Converter 再覆盖 password（规则7）
      */
     User toEntity(TenantInitDTO dto);
+
+    /**
+     * 更新入参 → User（非空字段覆盖，密码/审计字段 IGNORE）
+     * UserUpdateDTO 字段为 null 的不覆盖 → 支持部分更新
+     */
+    void partialUpdate(UserUpdateDTO dto, @MappingTarget User user);
 }

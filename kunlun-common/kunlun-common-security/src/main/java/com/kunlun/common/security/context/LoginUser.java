@@ -1,5 +1,6 @@
 package com.kunlun.common.security.context;
 
+import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import org.springframework.security.core.GrantedAuthority;
@@ -23,12 +24,15 @@ import java.util.List;
 @Data
 public class LoginUser implements UserDetails {
 
+    private Realm realm;          // 用户域（PLATFORM/TENANT/USER），决定走哪套身份表/权限池/数据范围
     private Long userId;
     private String realName;
-    private Long tenantId;
+    private Long tenantId;        // platform 域为 null（本阶段 Admin 仍为 0）
 
     @JsonIgnore
     private String password;        // 数据库密文（登录校验用，不序列化）
+
+    private String userType;        // 主角色码（如 super_admin/tenant_admin），超管通配放行用
 
     private List<String> permissions;   // 原始权限标识（如 sys:user:add）
     private Integer status;             // 账号状态：0正常 1禁用
@@ -40,6 +44,7 @@ public class LoginUser implements UserDetails {
             return List.of();
         }
         return permissions.stream()
+                .filter(StrUtil::isNotBlank)   // 过滤 null/空串（菜单 permission 可能为空，SimpleGrantedAuthority 拒绝空白）
                 .map(SimpleGrantedAuthority::new)
                 .toList();
     }

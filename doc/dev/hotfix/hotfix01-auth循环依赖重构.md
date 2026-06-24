@@ -2,6 +2,8 @@
 
 > 类型：hotfix（联调启动阻塞修复），非正式开发步骤，不占用步骤编号（步骤23=应用开通不变）
 
+> 📌 **文档状态（2026-06-24 核对）**：✅ 与代码一致，改动已落地（UserDetailsServiceImpl 直连 UserMapper）。
+
 ## 1. 前置条件
 - 步骤22 已完成（Spring Security 迁移 + 跨服务初始化管理员）
 - 启动 kunlun-auth 时报 Bean 循环依赖，启动失败

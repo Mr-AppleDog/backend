@@ -2,6 +2,8 @@
 
 > 类型：hotfix（菜单更新 sort 不生效修复）。改后端 5 个文件，对齐规则7 + tenant 写法
 
+> 📌 **文档状态（2026-06-24 核对）**：⚠️ 部分落地——sort 字段 + Controller 清理已落地；**`toUpdateEntity` 方案后被 `refactor/基类统一updateById` 取代**（改基类 updateById+partialUpdate），sort 字段添加仍有效。
+
 ## 1. 现象
 编辑菜单排序，`PUT /v1/menu/1001`（sort=3）返回成功，但 `GET /v1/menu/tree` 返回 sort 仍是旧值 1 —— **sort 没更新**。
 

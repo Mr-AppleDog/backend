@@ -1,2 +1,4 @@
 com.kunlun.common.security.util.JwtUtil
 com.kunlun.common.security.filter.JwtAuthenticationFilter
+com.kunlun.common.security.access.PermissionChecker
+com.kunlun.common.security.handler.AccessDeniedExceptionHandler

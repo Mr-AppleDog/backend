@@ -9,16 +9,20 @@ import com.kunlun.auth.constant.AuthConstant;
 import com.kunlun.auth.converter.UserConverter;
 import com.kunlun.auth.exception.AuthException;
 import com.kunlun.auth.model.criteria.UserCriteria;
+import com.kunlun.auth.model.criteria.UserRoleCriteria;
 import com.kunlun.auth.model.dto.LoginDTO;
 import com.kunlun.auth.model.dto.RegisterDTO;
+import com.kunlun.auth.model.dto.UserUpdateDTO;
 import com.kunlun.auth.model.entity.Role;
 import com.kunlun.auth.model.entity.User;
+import com.kunlun.auth.model.entity.UserRole;
 import com.kunlun.auth.enums.AuthErrorCode;
 import com.kunlun.auth.mapper.UserMapper;
 import com.kunlun.auth.model.vo.LoginVO;
 import com.kunlun.auth.model.vo.UserInfoVO;
-import com.kunlun.auth.service.RoleService;
 import com.kunlun.auth.service.MenuService;
+import com.kunlun.auth.service.RoleService;
+import com.kunlun.auth.service.UserRoleService;
 import com.kunlun.auth.service.UserService;
 import com.kunlun.common.cache.util.RedisUtil;
 import com.kunlun.common.core.exception.BizAssert;
@@ -54,6 +58,7 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
     private final RedisUtil redisUtil;
     private final RoleService roleService;
     private final MenuService menuService;
+    private final UserRoleService userRoleService;
     private final AuthenticationManager authenticationManager;
     private final PasswordEncoder passwordEncoder;
 
@@ -99,8 +104,10 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
             // 登录成功 → 清零失败计数
             redisUtil.deleteWithTenant(failKey);
 
-            // ===== 3. 签发 JWT =====
-            String token = jwtUtil.generateToken(loginUser.getUserId(), loginUser.getRealName(), loginUser.getTenantId());
+            // ===== 3. 签发 JWT（token 携带 realm/userType/permissions，请求级 @perm.has 直接生效）=====
+            String token = jwtUtil.generateToken(loginUser.getRealm(), loginUser.getUserId(),
+                    loginUser.getRealName(), loginUser.getTenantId(),
+                    loginUser.getUserType(), loginUser.getPermissions());
 
             // 构造 LoginVO（从 loginUser 取，不重查 User）
             LoginVO vo = new LoginVO();
@@ -108,6 +115,7 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
             vo.setUserId(loginUser.getUserId());
             vo.setUserName(loginUser.getRealName());
             vo.setTenantId(loginUser.getTenantId());
+            vo.setRealm(loginUser.getRealm());
             return vo;
         } catch (AuthenticationException e) {
             // 认证失败（用户不存在/密码错）→ 记录失败 + 抛
@@ -162,5 +170,43 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
                 .toList());
         vo.setPermissions(permissions);
         return vo;
+    }
+
+    @Override
+    public void updateUser(Long id, UserUpdateDTO dto) {
+        User user = getById(id);
+        BizAssert.notNull(user, AuthErrorCode.USER_NOT_FOUND);
+
+        // Converter 非空字段覆盖（规则7）→ status/phone/email/realName 非 null 才覆盖
+        UserConverter.INSTANCE.partialUpdate(dto, user);
+        updateById(user);
+    }
+
+    @Override
+    public void assignRoles(Long userId, List<Long> roleIds) {
+        BizAssert.notNull(getById(userId), AuthErrorCode.USER_NOT_FOUND);
+
+        // 全量覆盖：先删该用户的所有旧角色关联，再按 roleIds 批量建新关联
+        UserRoleCriteria delCriteria = new UserRoleCriteria();
+        delCriteria.setUserId(userId);
+        userRoleService.remove(QueryBuilder.build(delCriteria));
+
+        if (CollUtil.isNotEmpty(roleIds)) {
+            List<UserRole> list = roleIds.stream().map(roleId -> {
+                UserRole ur = new UserRole();
+                ur.setUserId(userId);
+                ur.setRoleId(roleId);
+                return ur;
+            }).toList();
+            userRoleService.saveBatch(list);
+        }
+    }
+
+    @Override
+    public void resetPassword(Long userId, String newPassword) {
+        User user = getById(userId);
+        BizAssert.notNull(user, AuthErrorCode.USER_NOT_FOUND);
+        user.setPassword(passwordEncoder.encode(newPassword));
+        updateById(user);
     }
 }

@@ -2,6 +2,8 @@
 
 > 类型：hotfix/功能增强。前端新建图标选择器组件 + 改编辑弹窗 + 后端模板 icon 改 ri 格式
 
+> 📌 **文档状态（2026-06-24 核对）**：✅ 与代码一致（icon-picker.vue、ri:xxx 格式均落地）。
+
 ## 1. 现象与根因
 菜单图标不显示。两层原因：
 1. **数据层**：后端 `sys_menu_template.sql` 的 icon 是裸名 `Setting`/`User`/`Menu`/`Grid`/`Shop`（Element Plus 图标名）

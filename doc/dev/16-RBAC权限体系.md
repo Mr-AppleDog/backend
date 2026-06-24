@@ -3,6 +3,12 @@
 > 前置条件：步骤15已完成（参数校验框架生效，PARAM_VALID_ERROR(600) 有消费者）
 > 完成标志：`mvn compile` 编译通过 + 4 张 RBAC 表建好 + 角色/菜单 CRUD 接口可调通 + getUserInfo 返回角色+权限
 
+> 📌 **文档状态（2026-06-24 核对）**：本文为步骤16撰写快照。代码此后经多轮重构（规则8 v1化+POST化复数 / 规则6 QueryBuilder / 规则7 MapStruct / Spring Security 迁移，见 `refactor/API路径规范-POST化复数` 等），下列点已与代码不符，以代码为准：
+> - RoleController/MenuController 迁入 `controller.v1` 子包，路径 `/v1/roles`、`/v1/menus`（复数资源名 + POST 化写操作，规则8）
+> - AuthFilter 已删除（Spring Security 迁移，JwtAuthenticationFilter + SecurityConfig 取代）
+> - MenuServiceImpl 全部查询改用 `QueryBuilder.build(criteria)`，映射改用 `MenuConverter.INSTANCE`（无 lambdaQuery/.select/手写 setter）
+> - MenuCriteria/RoleCriteria/RoleMenuCriteria/UserRoleCriteria 均已存在于 `model.criteria` 包
+
 ---
 
 ## 1. 本步骤做什么

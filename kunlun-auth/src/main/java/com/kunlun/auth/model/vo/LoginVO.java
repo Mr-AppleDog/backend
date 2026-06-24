@@ -1,5 +1,6 @@
 package com.kunlun.auth.model.vo;
 
+import com.kunlun.common.security.context.Realm;
 import lombok.Data;
 
 /** 登录返回 */
@@ -10,4 +11,6 @@ public class LoginVO {
     private Long userId;
     private String userName;
     private Long tenantId;
+    /** 用户域（platform/tenant/user），前端据此做登录入口分流（本阶段未启用平台分流，预留） */
+    private Realm realm;
 }

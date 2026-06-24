@@ -2,6 +2,7 @@ package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.kunlun.auth.converter.MenuConverter;
 import com.kunlun.auth.model.criteria.MenuCriteria;
 import com.kunlun.auth.model.criteria.RoleMenuCriteria;
@@ -112,14 +113,16 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
 
         // 查菜单权限标识 → QueryBuilder（ids 用 IN，hasPermission 用 IS_NOT_NULL）
         // ⚠️ 规则6：查询返回完整 Entity，不 .select() 投影 → 取 permission 字段在内存里完成
+        // ⚠️ 三 realm 地基：不限定 menuType=2 → 二级菜单(页面访问权限 tenant:xxx:list)
+        //   与按钮(操作权限 tenant:xxx:add/del/...)统一加载进 LoginUser.permissions
         MenuCriteria menuCriteria = new MenuCriteria();
-        menuCriteria.setMenuType(2);
         menuCriteria.setStatus(0);
         menuCriteria.setIds(menuIds);
         menuCriteria.setHasPermission(true);
 
         return list(QueryBuilder.build(menuCriteria)).stream()
                 .map(Menu::getPermission)
+                .filter(StrUtil::isNotBlank)   // 过滤空 permission（防 SimpleGrantedAuthority 空白异常 + IS_NOT_NULL 不过滤空串）
                 .toList();
     }
 

@@ -1,7 +1,9 @@
 package com.kunlun.common.security.util;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.kunlun.common.security.constant.SecurityConstant;
 import com.kunlun.common.security.context.LoginUser;
+import com.kunlun.common.security.context.Realm;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.List;
 
 /**
  * JWT工具类 — Token签发 / 解析 / 验证
@@ -28,7 +31,7 @@ import java.util.Date;
  *
  * ⚠️ JWT Token 结构（3段）：
  *   Header：   { "alg": "HS256", "typ": "JWT" }
- *   Payload：  { "sub": "1", "userId": 1, "userName": "张三", "tenantId": 100, "iat": ..., "exp": ... }
+ *   Payload：  { "sub": "1", "userId": 1, "userName": "张三", "tenantId": 100, "realm": "tenant", "userType": "tenant_admin", "permissions": [...], "iat": ..., "exp": ... }
  *   Signature： HMACSHA256(base64(header) + "." + base64(payload), secretKey)
  *
  * ⚠️ jjwt 0.12.x API 变化（和旧版不同）：
@@ -55,12 +58,20 @@ public class JwtUtil {
     /**
      * 签发JWT Token — 登录成功后调用
      *
-     * @param userId    用户ID → 存入Token的claims
-     * @param userName  用户姓名 → 存入Token的claims
-     * @param tenantId  租户ID → 存入Token的claims
-     * @return JWT Token字符串（如 eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIx...）
+     * 三 realm 地基：token 额外携带 realm/userType/permissions，
+     *   使请求级 JwtAuthenticationFilter 重建的 LoginUser.permissions 非空 → @PreAuthorize("@perm.has") 直接生效，
+     *   不再每请求查库加载权限。
+     *
+     * @param realm       用户域（platform/tenant/user）
+     * @param userId      用户ID → 存入Token的claims
+     * @param userName    用户姓名 → 存入Token的claims
+     * @param tenantId    租户ID → 存入Token的claims（platform 域为 null/0）
+     * @param userType    主角色码（super_admin 等，超管通配用）
+     * @param permissions 权限码列表 → 存入Token的claims（请求级 @perm.has 用）
+     * @return JWT Token字符串
      */
-    public String generateToken(Long userId, String userName, Long tenantId) {
+    public String generateToken(Realm realm, Long userId, String userName, Long tenantId,
+                                String userType, List<String> permissions) {
         Date now = new Date();
         Date expireDate = new Date(now.getTime() + expireSeconds * 1000);
 
@@ -71,6 +82,9 @@ public class JwtUtil {
                 .claim(SecurityConstant.CLAIM_USER_ID, userId)     // 自定义claims
                 .claim(SecurityConstant.CLAIM_USER_NAME, userName)
                 .claim(SecurityConstant.CLAIM_TENANT_ID, tenantId)
+                .claim(SecurityConstant.CLAIM_REALM, ObjectUtil.isNull(realm) ? null : realm.value())
+                .claim(SecurityConstant.CLAIM_USER_TYPE, userType)
+                .claim(SecurityConstant.CLAIM_PERMISSIONS, permissions)
                 .issuedAt(now)                                     // 签发时间
                 .expiration(expireDate)                            // 过期时间
                 .signWith(key, Jwts.SIG.HS256)                    // HMAC-SHA256签名
@@ -105,12 +119,14 @@ public class JwtUtil {
      * ⚠️ 改造点（Spring Security 迁移）：原 setContextFromToken 设自定义 SecurityContext
      *   → 现改为返回 LoginUser → 由 JwtAuthenticationFilter 设入 SecurityContextHolder
      *
-     * ⚠️ authorities(permissions) 不存 token → token 只存 userId/userName/tenantId
-     *   → permissions 由 UserDetailsService 登录时加载（filter 请求时重建 LoginUser，permissions 留空）
+     * ⚠️ 三 realm 地基：token 现携带 realm/userType/permissions，
+     *   解析后 LoginUser.permissions 非空 → 请求级 @PreAuthorize("@perm.has") 直接生效，
+     *   不再"permissions 留空、每请求查库"。
      *
      * @param token JWT Token字符串
-     * @return LoginUser（含 userId/userName/tenantId）
+     * @return LoginUser（含 userId/userName/tenantId + realm/userType/permissions）
      */
+    @SuppressWarnings("unchecked")
     public LoginUser parseToLoginUser(String token) {
         Claims claims = parseToken(token);
 
@@ -118,7 +134,18 @@ public class JwtUtil {
         loginUser.setUserId(claims.get(SecurityConstant.CLAIM_USER_ID, Long.class));
         loginUser.setRealName(claims.get(SecurityConstant.CLAIM_USER_NAME, String.class));
         loginUser.setTenantId(claims.get(SecurityConstant.CLAIM_TENANT_ID, Long.class));
-        log.debug("JWT解析成功: userId={}, userName={}, tenantId={}", loginUser.getUserId(), loginUser.getRealName(), loginUser.getTenantId());
+
+        // 三 realm：解析域/主角色码/权限码 → 请求级 LoginUser.permissions 非空
+        String realmStr = claims.get(SecurityConstant.CLAIM_REALM, String.class);
+        if (ObjectUtil.isNotNull(realmStr)) {
+            loginUser.setRealm(Realm.valueOf(realmStr.toUpperCase()));
+        }
+        loginUser.setUserType(claims.get(SecurityConstant.CLAIM_USER_TYPE, String.class));
+        loginUser.setPermissions(claims.get(SecurityConstant.CLAIM_PERMISSIONS, List.class));
+
+        log.debug("JWT解析成功: userId={}, userName={}, tenantId={}, realm={}, userType={}",
+                loginUser.getUserId(), loginUser.getRealName(), loginUser.getTenantId(),
+                loginUser.getRealm(), loginUser.getUserType());
         return loginUser;
     }
 

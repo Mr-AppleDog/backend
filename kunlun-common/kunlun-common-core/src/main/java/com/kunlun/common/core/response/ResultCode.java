@@ -28,7 +28,7 @@ public enum ResultCode implements IErrorCode {
 
     // ===== 服务端错误 5xx =====
     FAIL(500, "操作失败"),
-    INTERNAL_ERROR(501, "服务器内部错误"),
+    INTERNAL_ERROR(501, "服务器出错了请联系管理员"),
     SERVICE_UNAVAILABLE(503, "服务暂不可用"),
 
     // ===== 通用业务错误 6xx =====

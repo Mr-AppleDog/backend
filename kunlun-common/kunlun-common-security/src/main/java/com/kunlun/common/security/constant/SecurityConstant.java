@@ -53,6 +53,17 @@ public final class SecurityConstant {
     /** 租户ID在JWT中的键名 → token.claims.get("tenantId") */
     public static final String CLAIM_TENANT_ID = "tenantId";
 
+    // ===== 三 realm 扩展 Claims（三 realm 权限地基） =====
+
+    /** 用户域在JWT中的键名 → token.claims.get("realm") → platform/tenant/user */
+    public static final String CLAIM_REALM = "realm";
+
+    /** 主角色码在JWT中的键名 → token.claims.get("userType") → super_admin/tenant_admin */
+    public static final String CLAIM_USER_TYPE = "userType";
+
+    /** 权限码列表在JWT中的键名 → token.claims.get("permissions") → List<String>，请求级 @perm.has 用 */
+    public static final String CLAIM_PERMISSIONS = "permissions";
+
     // ===== 禁止实例化 =====
 
     private SecurityConstant() {

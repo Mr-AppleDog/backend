@@ -2,6 +2,18 @@
 
 > 前置条件：无（从空白 backend 目录开始）
 > 完成标志：`mvn compile` 编译通过
+>
+> 🔧 **文档修订声明（2026-06-24 核对）**
+> 本文为步骤01 撰写初版快照，保留以记录搭建脉络。**正文 §3/§4 的 POM 代码为初版值，与当前代码不符**，动手时一律以代码为准。
+>
+> **正文与代码差异**（以代码为准）：
+> - 父POM §3：正文 `groupId=org.example / artifactId=demo / Spring Boot 4.1.0 / spring-cloud 2025.0.0 / knife4j-openapi4` → 实际 `com.kunlun / backend / 3.3.6 / 2023.0.3 / knife4j-openapi3`（knife4j artifact=openapi3 对应 OpenAPI 3 规范）
+> - 父POM modules §3：正文只写 `kunlun-common/kunlun-common-core` → 实际根POM 写 `<module>kunlun-common</module>`（聚合层）+ `kunlun-auth-api`/`kunlun-auth`/`kunlun-base`/`kunlun-gateway` 共 5 个
+> - 父POM §3：正文无 `<build>` → 实际有 `maven-compiler-plugin` + annotationProcessorPaths（lombok → lombok-mapstruct-binding → mapstruct-processor，规则7 MapStruct 用）
+> - 父POM dependencies §3：正文 lombok + test → 实际 lombok + hutool-all（test 由 Spring Boot parent 管，不在根显式声明）
+> - 子模块POM §4：正文 `parent=demo` + `../../pom.xml`、依赖 hutool-all → 实际 `parent=kunlun-common`（**三层结构：root → kunlun-common 聚合层 → core**）、依赖 `spring-boot-starter-web(optional)` + `spring-boot-starter-validation(optional)`
+>
+> 最新代码：`pom.xml`、`kunlun-common/pom.xml`、`kunlun-common/kunlun-common-core/pom.xml`。
 
 ---
 

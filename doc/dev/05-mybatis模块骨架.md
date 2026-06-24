@@ -3,6 +3,11 @@
 > 前置条件：步骤03修订版完成，core模块已定型
 > 完成标志：`mvn compile` 编译通过，mybatis模块能被Maven正确识别
 
+> 📌 **文档状态（2026-06-24 核对）**：本文为步骤05 撰写快照。代码此后经多轮重构（Spring Security 迁移 / 规则8 v1化 / 规则6 QueryBuilder / 规则7 MapStruct+基类 updateById / API POST化复数，见 `refactor/`、`hotfix/`），下列点已与代码不符，以代码为准：
+> - MybatisPlusConfig 现注入 TenantLineHandlerImpl + TenantLineInnerInterceptor（步骤08加，租户→分页顺序），不再只配 PaginationInnerInterceptor
+> - pom 现多 kunlun-common-security 依赖（审计/租户拦截器需 SecurityUtils）、mybatis-plus-jsqlparser（3.5.3+拆出）、mapstruct（BaseConverter 基类注解）
+> - 目录树现多 constant/MybatisConstant、service/BaseService+BaseServiceImpl、converter/BaseConverter、criteria/BaseCriteria+QueryBuilder 等后续步骤追加的类
+
 ---
 
 ## 1. 本步骤做什么

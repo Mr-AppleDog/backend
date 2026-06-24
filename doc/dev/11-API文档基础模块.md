@@ -2,6 +2,7 @@
 
 > 前置条件：步骤10已完成（log 模块编译通过）
 > 完成标志：`mvn compile` 编译通过，Knife4jConfig / SwaggerConstant 全部可用
+> 📌 **文档状态（2026-06-24 核对）**：本文为步骤11 撰写快照。与当前代码基本一致（Knife4jConfig / SwaggerConstant 吻合），无重大漂移
 
 ---
 

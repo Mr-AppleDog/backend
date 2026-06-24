@@ -4,6 +4,13 @@
 > **本步骤做什么**：引入 MapStruct，用编译期生成的 Converter 接口替代手写逐字段 setter 映射；抽 `BaseConverter<D, E>` 基类收敛 DTO↔Entity 通用转换（含集合版、部分更新、深拷贝）
 > **为什么做**：手写 `vo.setXxx(e.getXxx())` 逐字段映射枯燥、易漏字段、改字段要同步改映射；MapStruct 编译期生成实现，类型安全、零运行时开销、改字段自动跟进；基类复用 DTO↔Entity 转换，避免每个 Converter 重复声明
 
+> 📌 **文档状态（2026-06-24 核对）**：本文为步骤20 撰写快照。代码此后经多轮重构（规则7 基类 updateById / 步骤22 跨服务 DTO / 步骤16-18 RBAC Converter，见 `refactor/`），下列点已与代码不符，以代码为准：
+> - 7 个 Converter `@Mapper` 加 `unmappedTargetPolicy=IGNORE, unmappedSourcePolicy=IGNORE`（-A 选项被 javac 丢弃）
+> - TenantConverter / PlanConverter 的 `toUpdateEntity` 已删除（改为 `toEntity(UpdateDTO)` + 基类 `updateById` + `partialUpdate`，见 `refactor/基类统一updateById`）
+> - UserConverter 新增 `toEntity(TenantInitDTO)`（步骤22 跨服务初始化管理员）
+> - TenantConverter 新增 `toEntity(TenantRegisterDTO)`（步骤22 租户注册）
+> - 实际 Converter 共 8 个（doc 仅列 4；新增 RoleConverter / MenuConverter / UserRoleConverter / RoleMenuConverter）
+
 ---
 
 ## 一、设计决策（先定方向再动手）

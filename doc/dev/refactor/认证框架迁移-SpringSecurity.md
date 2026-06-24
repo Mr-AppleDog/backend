@@ -5,6 +5,8 @@
 > 归属模块：`kunlun-common-security`（核心改造）+ `kunlun-auth`（SecurityConfig/登录）+ 全项目（7 处 SecurityContext 引用改 SecurityUtils）
 > 决策来源：用户选定「完全替换」—— Spring Security 全面接管，废弃自定义 SecurityContext，改用 SecurityContextHolder + LoginUser
 
+> 📌 **文档状态（2026-06-24 核对）**：后续 `hotfix/hotfix01-auth循环依赖重构.md` 改了 UserDetailsServiceImpl（直连 UserMapper 断环）；白名单路径已演进至 `/v1` 前缀；LoginUser 字段名为 `realName`（非 userName）。以代码为准。
+
 ---
 
 ## 1. 背景与范围

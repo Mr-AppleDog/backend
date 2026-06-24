@@ -2,6 +2,8 @@
 
 > 类型：重构（架构层）。改基类 + 8 service + 2 关联表补 Converter，共约 16 处
 
+> 📌 **文档状态（2026-06-24 核对）**：✅ 与当前代码一致，改动已全量落地（BaseServiceImpl abstract + getConverter + updateById(id,patch)；8 个 ServiceImpl 实现；MenuConverter 无 toUpdateEntity）。
+
 ## 1. 目标
 在 `BaseServiceImpl` 落地 JPA 版 `updateById(id, entity)` 范式：
 ```

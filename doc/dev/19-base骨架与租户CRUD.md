@@ -10,6 +10,16 @@
 > - 健壮性：`TenantUpdateDTO.expireTime` 由 String 改为 `LocalDateTime` + `@JsonFormat`，避免格式不符时直接 500。
 > - 补说明：唯一键 `uk_tenant_code` 与逻辑删除的陷阱（本步无删除接口故安全，加删除接口时须处理）；删除 3.21 过时的"list+filter"注释；明确非 TRIAL 许可证 `expireTime=null`=永久有效。
 
+> 📌 **文档状态（2026-06-24 核对）**：本文为步骤19 撰写快照。代码此后经多轮重构（规则8 v1化 / 规则6 QueryBuilder / 规则7 MapStruct+基类 updateById / API POST化复数 / Spring Security，见 `refactor/`、`hotfix/`），下列点已与代码不符，以代码为准：
+> - TenantController 移至 `controller.v1` 子包，路径 `/v1/tenants`（复数 + POST 化）
+> - createTenant 改用 `QueryBuilder.build(criteria)` + `TenantConverter.INSTANCE.toEntity(dto)`（非裸 QueryWrapper + 手写 setter）
+> - updateTenant 改用基类 `updateById(id, toEntity(dto))`（非 9 个 if-setter）
+> - listTenants 改用 `@QueryOrder` + Converter 集合版 `toVO(list)`（非 `wrapper.orderByDesc`）
+> - `toTenantVO` 手写 17 行已删（Converter 接管）
+> - CorsConfig.java 已删（网关统一 CORS）
+> - Tenant / TenantCreateDTO / TenantCriteria 新增 `planId` 字段
+> - SaasErrorCode 扩增 1106 + 1110-1114 段；包路径 `enums`（非 `constant`）
+
 ---
 
 ## 1. 本步骤做什么

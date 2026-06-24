@@ -5,6 +5,8 @@
 > 归属模块：`kunlun-auth`（4 个 Controller）+ `kunlun-base`（2 个 Controller）
 > 决策来源：用户要求「禁止类上 `@RequestMapping`，每个方法写全路径，便于定位接口」
 
+> 📌 **文档状态（2026-06-24 核对）**：本文记录"去类级 @RequestMapping + 方法写全路径"为第一阶段；**路径后来又做 v1 版本化（/v1 前缀）+ 复数 + POST 化**（见 `refactor/API路径规范-POST化复数.md`），现行路径以代码为准。
+
 ---
 
 ## 1. 背景与范围

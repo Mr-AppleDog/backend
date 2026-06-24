@@ -2,6 +2,8 @@
 
 > 类型：全栈重构。所有 Controller + 前端 + SecurityConfig + 网关 + RPC 契约一次性改
 
+> 📌 **文档状态（2026-06-24 核对）**：✅ 核心改动已全量落地（6 Controller 复数+POST化、RPC `/rpc/v1/`、前端/网关/SecurityConfig 同步）。⚠️ 尾巴：`AssignRoleDTO` 未按 §4.2 删除；4 处文件注释仍残留旧 `/internal/` 字样（TenantInitController / auth SecurityConfig / AuthFeignClient / TenantInitService）——不影响运行，待清理。
+
 ## 1. 规范（10 条）
 1. 返回体统一 application/json
 2. 查询统一 GET

@@ -1,2 +1,3 @@
 com.kunlun.common.core.exception.GlobalExceptionHandler
 com.kunlun.common.core.exception.ValidationExceptionHandler
+com.kunlun.common.core.config.JacksonConfig

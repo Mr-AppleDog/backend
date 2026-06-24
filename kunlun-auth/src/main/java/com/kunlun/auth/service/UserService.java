@@ -3,11 +3,14 @@ package com.kunlun.auth.service;
 import com.kunlun.auth.model.criteria.UserCriteria;
 import com.kunlun.auth.model.dto.LoginDTO;
 import com.kunlun.auth.model.dto.RegisterDTO;
+import com.kunlun.auth.model.dto.UserUpdateDTO;
 import com.kunlun.auth.model.entity.User;
 import com.kunlun.auth.model.vo.LoginVO;
 import com.kunlun.auth.model.vo.UserInfoVO;
 import com.kunlun.common.core.response.PageResult;
 import com.kunlun.common.mybatis.service.BaseService;
+
+import java.util.List;
 
 /**
  * 用户服务接口 — extends BaseService<User> 自动拥有 CRUD 方法
@@ -26,4 +29,13 @@ public interface UserService extends BaseService<User> {
 
     /** 获取当前用户信息 — 用户 + 角色 + 权限标识列表 */
     UserInfoVO getUserInfo(Long userId);
+
+    /** 更新用户（不含密码） */
+    void updateUser(Long id, UserUpdateDTO dto);
+
+    /** 给用户分配角色（全量覆盖） */
+    void assignRoles(Long userId, List<Long> roleIds);
+
+    /** 重置用户密码 */
+    void resetPassword(Long userId, String newPassword);
 }
