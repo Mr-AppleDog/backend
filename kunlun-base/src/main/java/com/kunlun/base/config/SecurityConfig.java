@@ -53,8 +53,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // 白名单
                 .requestMatchers(
-                    "/v1/tenant/register",      // 租户自助注册（公开）
-                    "/internal/**",             // RPC 内部接口（预留放行）
+                    "/v1/tenants/register",     // 租户自助注册（公开）
+                    "/rpc/v1/**",               // RPC 内部接口（预留放行，网关拒外部）
                     "/doc.html",
                     "/swagger-ui/**",
                     "/v3/api-docs/**",

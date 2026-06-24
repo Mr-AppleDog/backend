@@ -16,8 +16,11 @@ public interface RoleService extends BaseService<Role> {
     /** 创建角色 */
     Long createRole(RoleCreateDTO dto);
 
-    /** 分配菜单给角色 — 角色获得对应的菜单/权限 */
-    void assignMenus(AssignMenuDTO dto);
+    /** 更新角色 */
+    void updateRole(Long id, RoleCreateDTO dto);
+
+    /** 分配菜单给角色 — 角色获得对应的菜单/权限（roleId 路径传 /v1/roles/{id}/assign-menus） */
+    void assignMenus(Long roleId, AssignMenuDTO dto);
 
     /** 分配角色给用户 — 用户获得对应的角色 */
     void assignRoleToUser(Long userId, Long roleId);

@@ -24,6 +24,7 @@ import com.kunlun.common.cache.util.RedisUtil;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.core.response.PageResult;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
+import com.kunlun.common.mybatis.converter.BaseConverter;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import com.kunlun.common.security.context.LoginUser;
 import com.kunlun.common.security.util.JwtUtil;
@@ -55,6 +56,11 @@ public class UserServiceImpl extends BaseServiceImpl<UserMapper, User> implement
     private final MenuService menuService;
     private final AuthenticationManager authenticationManager;
     private final PasswordEncoder passwordEncoder;
+
+    @Override
+    public BaseConverter<?, User> getConverter() {
+        return UserConverter.INSTANCE;
+    }
 
     @Override
     public Long register(RegisterDTO dto) {

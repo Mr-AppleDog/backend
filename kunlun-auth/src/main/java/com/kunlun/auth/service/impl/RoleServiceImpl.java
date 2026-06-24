@@ -17,6 +17,7 @@ import com.kunlun.auth.service.RoleService;
 import com.kunlun.auth.service.UserRoleService;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
+import com.kunlun.common.mybatis.converter.BaseConverter;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -53,21 +54,32 @@ public class RoleServiceImpl extends BaseServiceImpl<RoleMapper, Role> implement
     }
 
     @Override
+    public BaseConverter<?, Role> getConverter() {
+        return RoleConverter.INSTANCE;
+    }
+
+    @Override
+    public void updateRole(Long id, RoleCreateDTO dto) {
+        // 基类 updateById：查 existing → partialUpdate 非空覆盖 → 持久化（统一更新范式）
+        updateById(id, RoleConverter.INSTANCE.toEntity(dto));
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
-    public void assignMenus(AssignMenuDTO dto) {
-        Role role = getById(dto.getRoleId());
+    public void assignMenus(Long roleId, AssignMenuDTO dto) {
+        Role role = getById(roleId);
         BizAssert.notNull(role, AuthErrorCode.ROLE_NOT_FOUND);
 
         // 删除原有角色-菜单关联 → QueryBuilder 构建 remove 条件
         RoleMenuCriteria criteria = new RoleMenuCriteria();
-        criteria.setRoleId(dto.getRoleId());
+        criteria.setRoleId(roleId);
         roleMenuService.remove(QueryBuilder.build(criteria));
 
         if (CollUtil.isNotEmpty(dto.getMenuIds())) {
             List<RoleMenu> roleMenus = dto.getMenuIds().stream()
                     .map(menuId -> {
                         RoleMenu rm = new RoleMenu();
-                        rm.setRoleId(dto.getRoleId());
+                        rm.setRoleId(roleId);
                         rm.setMenuId(menuId);
                         return rm;
                     })

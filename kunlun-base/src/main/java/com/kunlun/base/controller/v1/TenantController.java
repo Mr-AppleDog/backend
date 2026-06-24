@@ -21,8 +21,9 @@ import org.springframework.web.bind.annotation.*;
  * 租户管理接口 — 平台管理员专用
  *
  * ⚠️ sys_tenant 是 IGNORE_TENANT_TABLE → 不受租户隔离 → 平台管理员能看到所有租户
- * ⚠️ 当前没有权限拦截 → 后续在 base 模块加 BaseFilter → 只允许 SUPER_TENANT_ID=0 访问
- * ⚠️ 不提供"删除"接口 → 租户停用走 suspend（逻辑停用、数据保留可恢复），避免误删整个租户
+ * ⚠️ 不提供"删除"接口 → 租户停用走 suspend（逻辑停用、数据保留可恢复）
+ *
+ * ⚠️ API 规范：资源复数 tenants；写入统一 POST；更新 /update 结尾
  */
 @Tag(name = "租户管理", description = "平台管理员创建/管理租户")
 @RestController
@@ -33,29 +34,30 @@ public class TenantController {
 
     @Operation(summary = "创建租户")
     @AuditLog(module = "租户", value = "创建租户", type = OperationType.INSERT)
-    @PostMapping("/v1/tenant")
+    @PostMapping("/v1/tenants")
     public Result<Long> createTenant(@Valid @RequestBody TenantCreateDTO dto) {
         return Result.success(tenantService.createTenant(dto));
     }
 
     @Operation(summary = "租户自助注册（建租户+初始化管理员）")
     @AuditLog(module = "租户", value = "租户注册", type = OperationType.INSERT)
-    @PostMapping("/v1/tenant/register")
+    @PostMapping("/v1/tenants/register")
     public Result<Long> registerTenant(@Valid @RequestBody TenantRegisterDTO dto) {
         return Result.success(tenantService.registerTenant(dto));
     }
 
     @Operation(summary = "更新租户")
     @AuditLog(module = "租户", value = "更新租户", type = OperationType.UPDATE)
-    @PutMapping("/v1/tenant")
-    public Result<Void> updateTenant(@Valid @RequestBody TenantUpdateDTO dto) {
+    @PostMapping("/v1/tenants/{id}/update")
+    public Result<Void> updateTenant(@PathVariable Long id, @Valid @RequestBody TenantUpdateDTO dto) {
+        dto.setId(id);   // 路径 id 设进 DTO（规范10 单资源用 {id}，service 仍用 dto.id）
         tenantService.updateTenant(dto);
         return Result.success();
     }
 
     @Operation(summary = "暂停租户")
     @AuditLog(module = "租户", value = "暂停租户", type = OperationType.UPDATE)
-    @PostMapping("/v1/tenant/{id}/suspend")
+    @PostMapping("/v1/tenants/{id}/suspend")
     public Result<Void> suspendTenant(@PathVariable Long id) {
         tenantService.suspendTenant(id);
         return Result.success();
@@ -63,20 +65,20 @@ public class TenantController {
 
     @Operation(summary = "恢复租户")
     @AuditLog(module = "租户", value = "恢复租户", type = OperationType.UPDATE)
-    @PostMapping("/v1/tenant/{id}/resume")
+    @PostMapping("/v1/tenants/{id}/resume")
     public Result<Void> resumeTenant(@PathVariable Long id) {
         tenantService.resumeTenant(id);
         return Result.success();
     }
 
     @Operation(summary = "查询租户详情")
-    @GetMapping("/v1/tenant/{id}")
+    @GetMapping("/v1/tenants/{id}")
     public Result<TenantVO> getTenant(@PathVariable Long id) {
         return Result.success(tenantService.getTenantDetail(id));
     }
 
     @Operation(summary = "分页查询租户列表")
-    @GetMapping("/v1/tenant/list")
+    @GetMapping("/v1/tenants/list")
     public Result<PageResult<TenantVO>> listTenants(TenantCriteria criteria,
                                                      @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_NUM + "") int pageNum,
                                                      @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_SIZE + "") int pageSize) {

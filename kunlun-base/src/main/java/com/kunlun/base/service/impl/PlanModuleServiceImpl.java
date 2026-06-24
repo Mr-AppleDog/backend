@@ -9,6 +9,7 @@ import com.kunlun.base.model.entity.PlanModule;
 import com.kunlun.base.model.vo.PlanModuleVO;
 import com.kunlun.base.service.PlanModuleService;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
+import com.kunlun.common.mybatis.converter.BaseConverter;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,11 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PlanModuleServiceImpl extends BaseServiceImpl<PlanModuleMapper, PlanModule> implements PlanModuleService {
+
+    @Override
+    public BaseConverter<?, PlanModule> getConverter() {
+        return PlanModuleConverter.INSTANCE;
+    }
 
     @Override
     public List<PlanModuleVO> listByPlan(Long planId) {

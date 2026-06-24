@@ -17,9 +17,8 @@ import java.util.ArrayList;
  *
  * ⚠️ extends BaseConverter<MenuCreateDTO, Menu>
  *    → toEntity/toDto/集合/partialUpdate/clone 已继承
+ *    → 更新走 BaseServiceImpl.updateById（内部 partialUpdate），不再需要 toUpdateEntity
  *    → 本接口只写 Menu 特有的：toTreeVO + @AfterMapping 初始化 children
- *
- * ⚠️ MenuTreeVO 多 children 字段（Menu 没有）→ @AfterMapping 初始化空 list
  *
  * ⚠️ unmapped 策略在 @Mapper 注解上声明（-A 选项会被 javac 丢弃，注解属性可靠生效）
  */
@@ -38,8 +37,7 @@ public interface MenuConverter extends BaseConverter<MenuCreateDTO, Menu> {
      * 映射完成后初始化 children 为空 list
      * @AfterMapping 标注的方法会在 toTreeVO 生成代码的最后被调用
      *
-     * ⚠️ 注意参数类型是 MenuTreeVO（与 toTreeVO 的返回类型一致）
-     *    → @AfterMapping 钩在 toTreeVO 上，不影响 toEntity/toDto
+     * ⚠️ 参数类型是 MenuTreeVO（与 toTreeVO 返回类型一致）→ 钩在 toTreeVO 上，不影响 toEntity/toDto
      */
     @AfterMapping
     default void initChildren(@MappingTarget MenuTreeVO vo) {

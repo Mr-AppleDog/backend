@@ -16,6 +16,7 @@ import com.kunlun.auth.service.RoleMenuService;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.mybatis.constant.MybatisConstant;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
+import com.kunlun.common.mybatis.converter.BaseConverter;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,17 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
 
         save(menu);
         return menu.getId();
+    }
+
+    @Override
+    public BaseConverter<?, Menu> getConverter() {
+        return MenuConverter.INSTANCE;
+    }
+
+    @Override
+    public void updateMenu(Long id, MenuCreateDTO dto) {
+        // 基类 updateById：查 existing → partialUpdate 非空覆盖 → 持久化（统一更新范式）
+        updateById(id, MenuConverter.INSTANCE.toEntity(dto));
     }
 
     @Override

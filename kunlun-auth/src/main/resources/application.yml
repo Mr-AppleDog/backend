@@ -7,17 +7,17 @@ spring:
 
   # ===== MySQL 数据库 =====
   datasource:
-    url: jdbc:mysql://localhost:3306/kunlun?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://192.168.200.200:3306/kunlun?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: 123456                   # ⚠️ 改成你本地 MySQL 的密码
+    password: mrlu                   # ⚠️ 改成你本地 MySQL 的密码
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   # ===== Redis =====
   data:
     redis:
-      host: localhost
+      host: 192.168.200.200
       port: 6379
-      # password: xxx                  # 有密码再加
+      password: mrlu                  # 有密码再加
 
 # ===== MyBatis-Plus =====
 mybatis-plus:

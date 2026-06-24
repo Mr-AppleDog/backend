@@ -25,6 +25,7 @@ import com.kunlun.common.core.exception.BaseException;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.core.response.PageResult;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
+import com.kunlun.common.mybatis.converter.BaseConverter;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +48,11 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
 
     private final PlanService planService;
     private final AuthFeignClient authFeignClient;          // Feign 调 auth 初始化管理员（步骤22）
+
+    @Override
+    public BaseConverter<?, Tenant> getConverter() {
+        return TenantConverter.INSTANCE;
+    }
 
     @Override
     public Long createTenant(TenantCreateDTO dto) {
@@ -137,15 +143,9 @@ public class TenantServiceImpl extends BaseServiceImpl<TenantMapper, Tenant> imp
 
     @Override
     public void updateTenant(TenantUpdateDTO dto) {
-        Tenant tenant = getById(dto.getId());
-        BizAssert.notNull(tenant, SaasErrorCode.TENANT_NOT_FOUND);
-
-        // ⚠️ tenantCode 不可改 → 更新时不接收 tenantCode → 不会覆盖
-        // 非空字段覆盖由 toUpdateEntity 一次完成（@BeanMapping IGNORE → null 跳过，保留原值）
-        // 行为差异：空串("")仍会覆盖（原 isNotEmpty 跳过空串，当前业务接受）
-        TenantConverter.INSTANCE.toUpdateEntity(dto, tenant);
-
-        updateById(tenant);
+        // 基类 updateById：查 existing → partialUpdate 非空覆盖 → 持久化
+        // tenantCode 不在 TenantUpdateDTO → 不会被覆盖（保留原值，"不可改"靠 DTO 不含该字段）
+        updateById(dto.getId(), TenantConverter.INSTANCE.toEntity(dto));
     }
 
     @Override

@@ -1,0 +1,45 @@
+server:
+  port: 8010                          # 网关统一入口端口（前端只认这一个地址）
+
+spring:
+  application:
+    name: kunlun-gateway
+
+  cloud:
+    gateway:
+      # 按「模块前缀」路由 + StripPrefix=1 剥掉前缀（详见 网关模块-kunlun-gateway.md §3.4）
+      # 将来上 Nacos：把 uri 改成 lb://kunlun-auth / lb://kunlun-base（服务名）即可
+      routes:
+        - id: auth-service                                # 认证模块（登录/注册/用户/角色/菜单）
+          uri: http://localhost:8081
+          predicates:
+            - Path=/auth/**                               # 前端 /auth/v1/** → 剥离 /auth → /v1/**
+          filters:
+            - StripPrefix=1                               # 剥掉第 1 段（模块名）
+
+        - id: base-service                                # SaaS 核心模块（租户/套餐）
+          uri: http://localhost:8082
+          predicates:
+            - Path=/base/**                               # 前端 /base/v1/** → 剥离 /base → /v1/**
+          filters:
+            - StripPrefix=1
+          # ⚠️ /internal/** 不路由：服务间 Feign 直连（base→auth），不走网关
+
+      # ===== 全局 CORS（网关单一接管，下游 CorsConfig 已删除） =====
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "http://localhost:*"   # 允许本地前端开发服务器
+            allowed-methods:                               # 允许的 HTTP 方法
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowed-headers: "*"                          # 允许所有请求头（含 Authorization）
+            allow-credentials: true                       # 允许携带 Cookie / Authorization
+            max-age: 3600                                  # 预检缓存 1 小时
+
+# ===== JWT（必须与 kunlun-auth / kunlun-base 逐字符一致，网关才能验签） =====
+jwt:
+  secret: kunlun-auth-jwt-secret-key-2026-saas-platform

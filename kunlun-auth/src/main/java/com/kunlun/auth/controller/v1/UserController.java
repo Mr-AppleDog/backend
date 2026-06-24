@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 用户接口 — 列表查询 / 当前用户信息
  *
- * 合并了步骤17的 /user/list 和步骤16的 /user/info
+ * ⚠️ API 规范：资源复数 users；当前用户用 /me（规范10 唯一标识）
  */
 @Tag(name = "用户", description = "用户管理")
 @RestController
@@ -28,7 +28,7 @@ public class UserController {
     private final UserService userService;
 
     @Operation(summary = "用户列表查询")
-    @GetMapping("/v1/user/list")
+    @GetMapping("/v1/users/list")
     public Result<PageResult<User>> listUsers(UserCriteria criteria,
                                                @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_NUM + "") int pageNum,
                                                @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_SIZE + "") int pageSize) {
@@ -36,7 +36,7 @@ public class UserController {
     }
 
     @Operation(summary = "获取当前用户信息 — 用户+角色+权限")
-    @GetMapping("/v1/user/info")
+    @GetMapping("/v1/users/me")
     public Result<UserInfoVO> getUserInfo() {
         Long userId = SecurityUtils.getUserId();
         return Result.success(userService.getUserInfo(userId));

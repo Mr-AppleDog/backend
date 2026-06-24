@@ -60,7 +60,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/v1/auth/login",
                     "/v1/auth/register",
-                    "/internal/**",        // Feign 内部接口（步骤22）
+                    "/rpc/v1/**",           // RPC 内部接口（Feign 服务间，网关拒外部）
                     "/doc.html",
                     "/swagger-ui/**",
                     "/v3/api-docs/**",

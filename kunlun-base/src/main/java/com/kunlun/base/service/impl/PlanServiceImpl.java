@@ -27,6 +27,7 @@ import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.core.response.PageResult;
 import com.kunlun.common.core.response.ResultCode;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
+import com.kunlun.common.mybatis.converter.BaseConverter;
 import com.kunlun.common.mybatis.service.BaseServiceImpl;
 import com.kunlun.common.security.context.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,11 @@ public class PlanServiceImpl extends BaseServiceImpl<PlanMapper, Plan> implement
     private final TenantService tenantService;
 
     @Override
+    public BaseConverter<?, Plan> getConverter() {
+        return PlanConverter.INSTANCE;
+    }
+
+    @Override
     public Long createPlan(PlanCreateDTO dto) {
         // 套餐编码全局唯一
         PlanCriteria criteria = new PlanCriteria();
@@ -75,10 +81,9 @@ public class PlanServiceImpl extends BaseServiceImpl<PlanMapper, Plan> implement
 
     @Override
     public void updatePlan(PlanUpdateDTO dto) {
-        Plan plan = getById(dto.getId());
-        BizAssert.notNull(plan, SaasErrorCode.PLAN_NOT_FOUND);
-        PlanConverter.INSTANCE.toUpdateEntity(dto, plan);
-        updateById(plan);
+        // 基类 updateById：查 existing → partialUpdate 非空覆盖 → 持久化
+        // planCode 不在 PlanUpdateDTO → 不会被覆盖（保留原值）
+        updateById(dto.getId(), PlanConverter.INSTANCE.toEntity(dto));
     }
 
     @Override

@@ -2,11 +2,9 @@ package com.kunlun.auth.controller.v1;
 
 import com.kunlun.auth.model.criteria.RoleMenuCriteria;
 import com.kunlun.auth.model.dto.AssignMenuDTO;
-import com.kunlun.auth.model.dto.AssignRoleDTO;
 import com.kunlun.auth.model.dto.RoleCreateDTO;
 import com.kunlun.auth.model.entity.Role;
 import com.kunlun.auth.model.entity.RoleMenu;
-import com.kunlun.auth.converter.RoleConverter;
 import com.kunlun.auth.service.RoleMenuService;
 import com.kunlun.auth.service.RoleService;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
@@ -23,6 +21,9 @@ import java.util.List;
 
 /**
  * 角色管理接口 — CRUD + 分配菜单 + 分配用户
+ *
+ * ⚠️ API 规范：资源复数 roles；写入统一 POST；更新 /update、删除 /delete 结尾；
+ *   动作接口用 {id}（assign-menus）；分配角色给用户走 /v1/users/{userId}/roles/{roleId}
  */
 @Tag(name = "角色管理", description = "角色 CRUD / 分配菜单 / 分配用户")
 @RestController
@@ -34,44 +35,41 @@ public class RoleController {
 
     @Operation(summary = "创建角色")
     @AuditLog(module = "角色", value = "创建角色", type = OperationType.INSERT)
-    @PostMapping("/v1/role")
+    @PostMapping("/v1/roles")
     public Result<Long> createRole(@Valid @RequestBody RoleCreateDTO dto) {
         return Result.success(roleService.createRole(dto));
     }
 
     @Operation(summary = "更新角色")
     @AuditLog(module = "角色", value = "更新角色", type = OperationType.UPDATE)
-    @PutMapping("/v1/role/{id}")
+    @PostMapping("/v1/roles/{id}/update")
     public Result<Void> updateRole(@PathVariable Long id, @Valid @RequestBody RoleCreateDTO dto) {
-        // Converter 同名字段拷贝，路径参数 id 由 Controller 补（规则7）
-        Role role = RoleConverter.INSTANCE.toEntity(dto);
-        role.setId(id);
-        roleService.updateById(role);
+        roleService.updateRole(id, dto);
         return Result.success();
     }
 
     @Operation(summary = "删除角色")
     @AuditLog(module = "角色", value = "删除角色", type = OperationType.DELETE)
-    @DeleteMapping("/v1/role/{id}")
+    @PostMapping("/v1/roles/{id}/delete")
     public Result<Void> deleteRole(@PathVariable Long id) {
         roleService.removeById(id);
         return Result.success();
     }
 
     @Operation(summary = "查询角色详情")
-    @GetMapping("/v1/role/{id}")
+    @GetMapping("/v1/roles/{id}")
     public Result<Role> getRole(@PathVariable Long id) {
         return Result.success(roleService.getById(id));
     }
 
     @Operation(summary = "查询角色列表")
-    @GetMapping("/v1/role/list")
+    @GetMapping("/v1/roles/list")
     public Result<List<Role>> listRoles() {
         return Result.success(roleService.list());
     }
 
     @Operation(summary = "获取角色已分配的菜单ID列表")
-    @GetMapping("/v1/role/{id}/menus")
+    @GetMapping("/v1/roles/{id}/menus")
     public Result<List<Long>> getRoleMenuIds(@PathVariable Long id) {
         // 查角色已分配的菜单ID → QueryBuilder
         RoleMenuCriteria criteria = new RoleMenuCriteria();
@@ -85,17 +83,17 @@ public class RoleController {
 
     @Operation(summary = "分配菜单给角色")
     @AuditLog(module = "角色", value = "分配菜单给角色", type = OperationType.UPDATE)
-    @PostMapping("/v1/role/assignMenus")
-    public Result<Void> assignMenus(@Valid @RequestBody AssignMenuDTO dto) {
-        roleService.assignMenus(dto);
+    @PostMapping("/v1/roles/{id}/assign-menus")
+    public Result<Void> assignMenus(@PathVariable Long id, @Valid @RequestBody AssignMenuDTO dto) {
+        roleService.assignMenus(id, dto);
         return Result.success();
     }
 
     @Operation(summary = "分配角色给用户")
     @AuditLog(module = "角色", value = "分配角色给用户", type = OperationType.UPDATE)
-    @PostMapping("/v1/role/assignUser")
-    public Result<Void> assignRoleToUser(@Valid @RequestBody AssignRoleDTO dto) {
-        roleService.assignRoleToUser(dto.getUserId(), dto.getRoleId());
+    @PostMapping("/v1/users/{userId}/roles/{roleId}")
+    public Result<Void> assignRoleToUser(@PathVariable Long userId, @PathVariable Long roleId) {
+        roleService.assignRoleToUser(userId, roleId);
         return Result.success();
     }
 }

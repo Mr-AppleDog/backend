@@ -44,6 +44,9 @@ public class MenuCreateDTO {
     /** 是否可见：0隐藏 1显示 — 可选，默认1 */
     private Integer visible;
 
+    /** 排序号 — 数字越小越靠前 */
+    private Integer sort;
+
     /** 权限标识 — type=2按钮才需要，可选 */
     private String permission;
 }

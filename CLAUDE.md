@@ -495,7 +495,7 @@ kunlun-common-event         → 只管 Spring Event / MQ桥接
   00-阅读指南.md                    ← 总索引
   01-项目骨架与父POM.md
   02-统一响应封装.md
-  03-统一响应码与异常体系.md        ← 初版（待修订）
+  03-统一响应码与异常体系.md        ← 初版（已废弃，移至 dev/archive/）
   03-统一响应码与异常体系-修订版.md ← 当前待执行
 ```
 
@@ -537,9 +537,11 @@ backend/
 │   └── kunlun-common-event/            ←   BaseEvent/EventPublisher
 ├── kunlun-auth/                         ← ✅ Phase 2 认证服务完成（步骤14-18）+ 步骤22 RPC 侧
 │   └── 登录/注册/JWT/SecurityConfig/BCrypt + RBAC四表CRUD + 权限拦截 + 防暴力破解 + controller.rpc/TenantInit（初始化管理员）
-└── kunlun-base/                         ← ✅ Phase 3 SaaS 核心进行中（步骤19-22）
-    └── Tenant实体 + 租户CRUD + TenantConverter（MapStruct）+ 套餐体系(sys_plan/sys_plan_module)
-        + SecurityConfig + AuthFeignClient + 租户注册 + 套餐绑定/切换
+├── kunlun-base/                         ← ✅ Phase 3 SaaS 核心进行中（步骤19-22）
+│   └── Tenant实体 + 租户CRUD + TenantConverter（MapStruct）+ 套餐体系(sys_plan/sys_plan_module)
+│       + SecurityConfig + AuthFeignClient + 租户注册 + 套餐绑定/切换
+└── kunlun-gateway/                      ← ✅ API 网关（联调前置，Spring Cloud Gateway/WebFlux，端口 8010）
+    └── 模块前缀路由 /auth/**→8081、/base/**→8082（StripPrefix 剥前缀，下游收 /v1/** 零改动）+ AuthGlobalFilter 边缘 JWT 鉴权（token 透传 + 注入 X-User-Id/X-User-Name/X-Tenant-Id）+ globalcors 统一 CORS（删下游 CorsConfig）；不依赖任何 kunlun-common-*（Servlet/Reactive 栈隔离，自带 GatewayResponse/GatewayJwtUtil/GatewayConstant）
 ```
 
 ### 当前待执行的步骤
@@ -581,3 +583,10 @@ backend/
 | 2026-06-23 | 将产品形态「应用市场平台」写入架构总览作为北极星：§1 新增「产品形态：应用市场平台」子标题（租户注册→应用市场→开通应用→独立应用运行 流程图 + 关键设计）；§3 业务模块注释改 Phase 7 + 补商城/博客示例；Phase 7 段呼应产品形态并补应用市场前端缺失项 |
 | 2026-06-23 | CLAUDE.md新增规则8：Controller 不抽类级父路径，每个方法写全路径（禁止类上 @RequestMapping("/xxx")，方法注解直接写完整 URL，便于一眼定位接口）；历史 6 个 Controller 仍用旧式，待逐步迁移（仅动注解、不改 URL） |
 | 2026-06-23 | 执行规则8迁移：6 个 Controller 去类级 @RequestMapping、方法注解写全路径（URL 不变）；并引入 API 版本管理：Controller 移入 controller.v1 子包、方法路径加 /v1 前缀（/v1/auth/login 等），SecurityConfig 白名单同步改 /v1/auth/login、/v1/auth/register；RPC 接口预留 controller.rpc 子包（步骤22），不参与 v1 版本 |
+| 2026-06-23 | 完成步骤21：租户套餐体系（sys_plan + sys_plan_module 功能矩阵 + Plan/PlanModule CRUD + 套餐分配模块）；SaasErrorCode 套餐段 1110-1119；00-阅读指南 步骤21 标记 ✅ |
+| 2026-06-23 | 完成步骤22：租户注册 + 套餐绑定。新建 kunlun-auth-api 共享 Feign 契约模块（TenantInitApi + TenantInitDTO，继承式契约：base AuthFeignClient extends / auth TenantInitController implements）；base 落地 SecurityConfig（修复迁移后被锁 + 套餐接口取当前租户）+ AuthFeignClient + 租户自助注册（POST /v1/tenant/register，建租户无套餐→Feign 调 auth 建管理员/ADMIN角色/复制菜单模板）+ 套餐绑定/切换（/v1/plan/subscribe、/v1/plan/change，登录后取 SecurityUtils.getTenantId）；auth 侧 TenantInitServiceImpl 复制菜单模板（局部 ancestorsMap 维护树形 ancestors）；common-security AutoConfiguration.imports 补注册 JwtAuthenticationFilter（迁移时漏，auth/base 都依赖）；base application.yml 加 jwt.secret（须与 auth 一致）+ feign url；步骤22 拆出步骤23 应用开通、24 配额，原 23-27 顺延为 25-28；CLAUDE.md 规则8 补「跨服务 Feign 契约模块 + 继承式契约 + 共享 @Component 进 AutoConfiguration.imports」约定 |
+| 2026-06-23 | 文档校对：步骤22 文档与代码对齐——补 §3.7 jwt 密钥块、新增 §3.7b AutoConfiguration.imports 注册 filter Bean、§3.24 copyTemplateMenus 实例字段改局部 ancestorsMap（线程安全）、§3.9 去多余 import、§3.15 List.of()、§3.22 注释、§4.2/§1.4 配套前提说明、§5 验证清单；00-阅读指南 步骤21/22 标记 ✅ + 23-28 顺延；CLAUDE.md 当前步骤/模块树/变更记录同步 |
+| 2026-06-24 | 执行网关模块 kunlun-gateway（联调前置 ✅）：Spring Cloud Gateway（WebFlux，端口 8010）。按「模块前缀」路由 `/auth/**`→8081、`/base/**`→8082 + `StripPrefix=1` 剥前缀（下游收 `/v1/...` 零改动；`/internal/**` 服务间 Feign 不走网关）；`AuthGlobalFilter` 边缘 JWT 鉴权（token 透传 + h.set 注入 X-User-Id/X-User-Name/X-Tenant-Id 防伪造，白名单 /auth/v1/auth/login 等）+ `globalcors` 统一 CORS、删 auth/base 各自 CorsConfig。网关不依赖任何 kunlun-common-*（Servlet/Reactive 栈隔离）→ 自带 GatewayResponse/GatewayJwtUtil/GatewayConstant（header/claim 与下游逐字节对齐，StrUtil 用 core.util）；编译通过；00-阅读指南「联调前置步骤」分区标记 ✅ |
+| 2026-06-24 | 前后端对接-网关版（前端走网关 ✅）：前端 `D:\my\Kunlun\frontend` 改为统一经网关 8010——api url 加模块前缀 `/auth/v1/...`（auth.ts 2 处 + system-manage.ts 16 处）；vite proxy 从 `/v1/xxx` 直连 8081/8082 改为 `/auth`、`/base` → 网关 8010；.env.development 加 `VITE_GATEWAY_URL`。网关剥前缀后下游收 `/v1/...` 零改动；详见 `doc/dev/前后端对接-网关版.md` |
+| 2026-06-24 | 联调修复①（前后端打通，直连方式）：①认证服务 AuthenticationManager 构造器循环依赖（hotfix01，UserDetailsServiceImpl 改直连 UserMapper 断环；确认 spring.main.lazy-initialization / allow-circular-references 对构造器循环均无效）；②前端 v1 接口对齐（auth.ts + system-manage.ts 路径加 /v1 前缀，字段已对齐 LoginVO/UserInfoVO；vite.config proxy 改 /v1 前缀按服务分流 auth→8081 / tenant·plan→8082 直连；.env.development 加 VITE_API_BASE_URL；与网关 8010 统一入口二选一，联调走直连验证通过） |
+| 2026-06-24 | 联调修复②（菜单路由/图标）：①菜单路由生成报错（hotfix02，sys_menu_template.sql 二级 path 去前导 /、component 加前导 / 对齐前端 ComponentLoader 拼接约定；apps 保留 + 前端建 apps/plan、apps/market 占位页）；②菜单图标不显示（hotfix03，icon 由裸 Element Plus 名改 Iconify ri:xxx 格式对齐前端 ArtSvgIcon 渲染，menu-dialog 图标字段文本输入→新建 icon-picker.vue 图标选择器组件经 ArtForm slot 接入）。3 篇 hotfix 文档落 backend/doc/dev/，联调全链路走通 |

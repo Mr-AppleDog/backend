@@ -65,11 +65,10 @@ public class TenantInitServiceImpl implements TenantInitService {
         // ③ 复制平台菜单模板到租户（保持树结构，重设 parentId/ancestors/tenantId）
         List<Long> newMenuIds = copyTemplateMenus(tenantId);
 
-        // ④ 管理员角色分配全部新菜单（AssignMenuDTO：roleId + menuIds，全量替换）
+        // ④ 管理员角色分配全部新菜单（AssignMenuDTO 只 menuIds，roleId 路径传 → assignMenus(roleId, dto)）
         AssignMenuDTO assignMenu = new AssignMenuDTO();
-        assignMenu.setRoleId(role.getId());
         assignMenu.setMenuIds(newMenuIds);
-        roleService.assignMenus(assignMenu);
+        roleService.assignMenus(role.getId(), assignMenu);
 
         // ⑤ 用户分配管理员角色
         roleService.assignRoleToUser(user.getId(), role.getId());

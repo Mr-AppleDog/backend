@@ -2,7 +2,6 @@ package com.kunlun.auth.controller.v1;
 
 import com.kunlun.auth.model.dto.MenuCreateDTO;
 import com.kunlun.auth.model.entity.Menu;
-import com.kunlun.auth.converter.MenuConverter;
 import com.kunlun.auth.model.vo.MenuTreeVO;
 import com.kunlun.auth.service.MenuService;
 import com.kunlun.common.core.response.Result;
@@ -18,6 +17,8 @@ import java.util.List;
 
 /**
  * 菜单/权限管理接口 — CRUD + 菜单树
+ *
+ * ⚠️ API 规范：资源复数 menus；写入统一 POST；更新 /update、删除 /delete 结尾
  */
 @Tag(name = "菜单管理", description = "菜单/权限 CRUD / 菜单树")
 @RestController
@@ -28,44 +29,41 @@ public class MenuController {
 
     @Operation(summary = "创建菜单/权限")
     @AuditLog(module = "菜单", value = "创建菜单", type = OperationType.INSERT)
-    @PostMapping("/v1/menu")
+    @PostMapping("/v1/menus")
     public Result<Long> createMenu(@Valid @RequestBody MenuCreateDTO dto) {
         return Result.success(menuService.createMenu(dto));
     }
 
     @Operation(summary = "更新菜单/权限")
     @AuditLog(module = "菜单", value = "更新菜单", type = OperationType.UPDATE)
-    @PutMapping("/v1/menu/{id}")
+    @PostMapping("/v1/menus/{id}/update")
     public Result<Void> updateMenu(@PathVariable Long id, @Valid @RequestBody MenuCreateDTO dto) {
-        // Converter 同名字段拷贝，路径参数 id 由 Controller 补（规则7：业务逻辑留调用处）
-        Menu menu = MenuConverter.INSTANCE.toEntity(dto);
-        menu.setId(id);
-        menuService.updateById(menu);
+        menuService.updateMenu(id, dto);
         return Result.success();
     }
 
     @Operation(summary = "删除菜单/权限")
     @AuditLog(module = "菜单", value = "删除菜单", type = OperationType.DELETE)
-    @DeleteMapping("/v1/menu/{id}")
+    @PostMapping("/v1/menus/{id}/delete")
     public Result<Void> deleteMenu(@PathVariable Long id) {
         menuService.removeById(id);
         return Result.success();
     }
 
     @Operation(summary = "查询菜单详情")
-    @GetMapping("/v1/menu/{id}")
+    @GetMapping("/v1/menus/{id}")
     public Result<Menu> getMenu(@PathVariable Long id) {
         return Result.success(menuService.getById(id));
     }
 
     @Operation(summary = "查询菜单列表")
-    @GetMapping("/v1/menu/list")
+    @GetMapping("/v1/menus/list")
     public Result<List<Menu>> listMenus() {
         return Result.success(menuService.list());
     }
 
     @Operation(summary = "获取菜单树 — 前端渲染菜单用")
-    @GetMapping("/v1/menu/tree")
+    @GetMapping("/v1/menus/tree")
     public Result<List<MenuTreeVO>> getMenuTree() {
         return Result.success(menuService.getMenuTree());
     }

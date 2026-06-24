@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- ⚠️ 服务的 parent 指向 backend（和 auth/base 一样，独立可运行服务） -->
+	<parent>
+		<groupId>com.kunlun</groupId>
+		<artifactId>backend</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>kunlun-gateway</artifactId>
+	<name>kunlun-gateway</name>
+	<description>API 网关 — 统一入口 / 路由转发 / 边缘鉴权 / CORS</description>
+
+	<dependencies>
+		<!-- ===== Spring Cloud Gateway（基于 WebFlux/Reactive） ===== -->
+		<!-- version 不写，来自父 POM import 的 spring-cloud-dependencies 2023.0.3 -->
+		<!-- gateway starter 已自带 spring-boot-starter-webflux + netty，无需再引 webflux -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-gateway</artifactId>
+		</dependency>
+
+		<!-- ===== JWT — token 解析验签（jjwt 三件套，version 从父 POM depMgmt 取） ===== -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- ===== Lombok / Hutool 不写：从根 POM <dependencies> 自动继承 ===== -->
+
+		<!-- ❌ 不依赖 spring-boot-starter-web（与 WebFlux 冲突） -->
+		<!-- ❌ 不依赖任何 kunlun-common-*（保持纯 Reactive，零 Servlet；详见 网关模块-kunlun-gateway.md §3.1） -->
+	</dependencies>
+
+	<!-- ⚠️ 服务模块要打包成可执行 jar，必须加 spring-boot-maven-plugin -->
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

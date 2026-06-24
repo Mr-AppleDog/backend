@@ -16,6 +16,9 @@ public interface MenuService extends BaseService<Menu> {
     /** 创建菜单/权限 */
     Long createMenu(MenuCreateDTO dto);
 
+    /** 更新菜单/权限 — 非空字段覆盖（规则7） */
+    void updateMenu(Long id, MenuCreateDTO dto);
+
     /** 按租户查菜单树 — 返回当前租户的完整菜单树 */
     List<MenuTreeVO> getMenuTree();
 

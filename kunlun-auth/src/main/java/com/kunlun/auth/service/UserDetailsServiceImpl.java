@@ -1,5 +1,6 @@
 package com.kunlun.auth.service;
 
+import com.kunlun.auth.mapper.UserMapper;
 import com.kunlun.auth.model.criteria.UserCriteria;
 import com.kunlun.auth.model.entity.Role;
 import com.kunlun.auth.model.entity.User;
@@ -20,12 +21,16 @@ import java.util.List;
  *   → BCryptPasswordEncoder 校验密码 → 认证成功 → principal=LoginUser
  * ⚠️ 用户不存在 → 抛 UsernameNotFoundException（Spring Security 标准）
  *   → AuthenticationManager 转 BadCredentialsException → login catch AuthenticationException
+ *
+ * ⚠️ 断环（hotfix01）：原注入 UserService 会与 UserServiceImpl→AuthenticationManager→本类 形成构造器循环依赖。
+ *   本类职责就是"按用户名加载用户"，改为直连 UserMapper 查询，不再依赖 UserService，环断。
+ *   selectOne(QueryBuilder.build(...)) 仍走规则6 单一入口。
  */
 @Service
 @RequiredArgsConstructor
 public class UserDetailsServiceImpl implements UserDetailsService {
 
-    private final UserService userService;
+    private final UserMapper userMapper;
     private final RoleService roleService;
     private final MenuService menuService;
 
@@ -34,7 +39,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         // 查用户（多租户登录简化：暂按 username 查，见方案 4.3）
         UserCriteria criteria = new UserCriteria();
         criteria.setUsername(username);
-        User user = userService.getOne(QueryBuilder.build(criteria));
+        User user = userMapper.selectOne(QueryBuilder.build(criteria));
         if (user == null) {
             throw new UsernameNotFoundException("用户不存在: " + username);
         }
