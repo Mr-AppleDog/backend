@@ -7,6 +7,7 @@ import com.kunlun.common.security.context.Realm;
 import com.kunlun.common.security.context.SecurityUtils;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -51,5 +52,30 @@ public class PermissionChecker {
         // 其余按授予的权限码命中
         List<String> permissions = u.getPermissions();
         return CollUtil.isNotEmpty(permissions) && permissions.contains(code);
+    }
+
+    /**
+     * 校验当前登录用户是否拥有任一权限码（双准入：平台 OR 租户）
+     *
+     * 用法：@PreAuthorize("@perm.hasAny('platform:tenant:list', 'tenant:tenant:list')")
+     * 超管通配 true；其余按 permissions 命中任一即放行；无上下文 false
+     *
+     * @param codes 权限码可变参（任一命中即放行）
+     */
+    public boolean hasAny(String... codes) {
+        LoginUser u = SecurityUtils.getLoginUser();
+        if (ObjectUtil.isNull(u)) {
+            return false;
+        }
+        // 平台超管通配放行（与 has 一致）
+        if (u.getRealm() == Realm.PLATFORM && "super_admin".equals(u.getUserType())) {
+            return true;
+        }
+        // 其余按授予的权限码命中任一
+        List<String> permissions = u.getPermissions();
+        if (CollUtil.isEmpty(permissions)) {
+            return false;
+        }
+        return Arrays.stream(codes).anyMatch(permissions::contains);
     }
 }

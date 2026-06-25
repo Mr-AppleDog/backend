@@ -59,6 +59,7 @@ public class SecurityConfig {
                 // 白名单（原 AuthFilter.WHITE_LIST）
                 .requestMatchers(
                     "/v1/auth/login",
+                    "/v1/auth/platform/login",
                     "/v1/auth/register",
                     "/rpc/v1/**",           // RPC 内部接口（Feign 服务间，网关拒外部）
                     "/doc.html",

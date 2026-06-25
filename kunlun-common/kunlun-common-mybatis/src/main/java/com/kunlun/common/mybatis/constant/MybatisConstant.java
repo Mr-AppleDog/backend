@@ -48,7 +48,11 @@ public final class MybatisConstant {
     public static final Set<String> IGNORE_TENANT_TABLES = Set.of(
             "sys_tenant",        // 租户表本身（定义 tenant_id 的表）
             "sys_plan",           // 套餐定义（平台级，所有租户共享）
-            "sys_plan_module"     // 套餐-模块矩阵（平台级）
+            "sys_plan_module",    // 套餐-模块矩阵（平台级）
+            "sys_user",           // A-2：平台用户表（无 tenant_id 列），防租户用户查询时拼 WHERE tenant_id 报错
+            "sys_role",           // B：平台角色表（无 tenant_id）
+            "sys_user_role",      // B：平台 用户-角色关联（无 tenant_id）
+            "sys_role_menu"       // B：平台 角色-菜单关联（无 tenant_id）
     );
 
     // ===== HTTP Header（租户相关） =====

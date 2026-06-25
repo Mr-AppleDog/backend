@@ -31,7 +31,19 @@
 > - **超管通配入口**：§4 `PermissionEvaluator(hasPermission)` 与 §5 `hasAuthority` 入口不同、自相矛盾 → 统一改 `@perm.has(...)`。
 > - **base 方法级权限**：`base/SecurityConfig` 缺 `@EnableMethodSecurity` → 补上。
 
-### 后续阶段（后续会话，顺延）
+### 后续阶段（实际重排为 A1→A2→B→D→G→H，各阶段文档已生成）
+
+> ⚠️ **实际执行重排**（不同于下方原列 A/B/C/D 顺序，详见各阶段文档 + `00-阅读指南.md`「三 realm 后续落地」分区）：
+> - **A-1** BaseEntity 拆分（原 C 提前，A-2 硬前置）→ `三realm权限体系-A1-BaseEntity拆分.md` ✅ 已执行
+> - **A-2** 拆 sys_user + 数据迁移（原 A 收敛：只拆 sys_user，不拆 sys_role 等）→ `三realm权限体系-A2-拆表与数据迁移.md` ✅ 已执行
+> - **B** 平台域 Sys* Service+Controller+权限分池（原 B）→ `三realm权限体系-B-平台域RBAC与分池.md` ⬜ 待执行
+> - **D** 登录分流（原 D+F 合并）→ `三realm权限体系-D-登录分流.md` ⬜ 待执行
+> - **G** base 双准入 + realm 错误码（原 G）→ `三realm权限体系-G-双准入与错误码.md` ⬜ 待执行
+> - **H** 端到端验证（原 H）⬜ 待执行
+> - **取消 E**（PermissionEvaluator）→ 地基阶段已用 `@perm` Bean 取代（§4）
+> - **C 并入 A-1**、**F 并入 D**（见上）
+
+原列（保留作设计参考，实际以上方重排为准）：
 - A 拆三表 + 数据迁移（sys_user→tenant_user 等）
 - B 平台域 Sys* 实体/Service/Controller
 - C BaseEntity 拆分（TenantEntity）
@@ -39,6 +51,7 @@
 - 顺带：base 接口 platform+tenant 双准入、realm 段错误码（1060+）
 
 > 本阶段 `realm` 靠 `tenantId == SUPER_TENANT_ID(0)` 判定（Admin 仍是 sys_user 中 tenant_id=0 的记录），完全在现有表结构内。
+> ⚠️ A-2 拆表后平台用户迁入新 `sys_user`（无 tenant_id 列），`LoginUser.tenantId=null`，改靠 `null` 放行（不再靠 0），见 A-2 文档。
 
 ---
 

@@ -1,6 +1,5 @@
 package com.kunlun.base.model.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.kunlun.common.mybatis.entity.BaseEntity;
 import lombok.Data;
@@ -32,8 +31,4 @@ public class PlanModule extends BaseEntity {
 
     /** 是否包含 — 1=套餐包含此模块 0=不包含 */
     private Integer enabled;
-
-    /** 平台级表无 tenant_id 列 → 排除 */
-    @TableField(exist = false)
-    private Long tenantId;
 }

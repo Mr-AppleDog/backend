@@ -6,15 +6,19 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 普通实体基类 — 所有非树形的业务实体继承此类
+ * 实体基类 — 所有业务实体的顶层基类
  *
- * 继承关系：
- *   BaseEntity ← 普通实体（用户、订单、配置等）
- *   TreeEntity extends BaseEntity ← 树形实体（菜单、组织、区域等）
+ * 继承关系（三 realm 拆分后）：
+ *   BaseEntity（无 tenantId）              ← 平台级实体基类（sys_user/sys_role/sys_tenant/sys_plan 等）
+ *   ├── TenantEntity extends BaseEntity（+tenantId）  ← 租户域实体基类（tenant_user/tenant_role/tenant_menu 等）
+ *   │   └── TreeEntity extends TenantEntity（+parentId/ancestors/sort）  ← 租户域树基类（sys_menu 等）
+ *
+ * ⚠️ 平台级 Entity（表无 tenant_id 列）extends 本类（BaseEntity，无 tenantId）
+ *    租户域 Entity（表有 tenant_id 列）extends TenantEntity（带 tenantId）
+ *    乱继承会导致 MyBatis-Plus 按字段映射列时报错（Entity 有字段、表无列）
  *
  * 字段一览：
  *   id             ← 雪花算法主键
- *   tenantId       ← 租户ID（SaaS隔离）
  *   createBy       ← 创建人ID（审计）
  *   createByName   ← 创建人快照（创建时的姓名）
  *   createTime     ← 创建时间（审计）
@@ -22,6 +26,7 @@ import java.time.LocalDateTime;
  *   updateByName   ← 更新人快照（更新时的姓名）
  *   updateTime     ← 更新时间（审计）
  *   isDeleted      ← 逻辑删除标记
+ *   （tenantId 移到 TenantEntity，平台级实体不持有）
  *
  * 为什么要有快照字段（createByName / updateByName）？
  *   用户可能改名 → 如果只存ID，改名后历史记录显示的姓名会跟着变
@@ -30,7 +35,6 @@ import java.time.LocalDateTime;
  *
  * ⚠️ 字段映射规则（驼峰→下划线自动映射）：
  *   id            → id
- *   tenantId      → tenant_id
  *   createBy      → create_by
  *   createByName  → create_by_name
  *   createTime    → create_time
@@ -38,6 +42,7 @@ import java.time.LocalDateTime;
  *   updateByName  → update_by_name
  *   updateTime    → update_time
  *   isDeleted     → is_deleted
+ *   （tenantId → tenant_id 在 TenantEntity 上）
  */
 @Data
 public class BaseEntity {
@@ -53,17 +58,6 @@ public class BaseEntity {
      */
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
-
-    // ===== 租户 =====
-
-    /**
-     * 租户ID — 插入时自动填充
-     *
-     * SaaS数据隔离的核心字段
-     * 暂不自动填充，等security模块建好后再加
-     */
-    @TableField(fill = FieldFill.INSERT)
-    private Long tenantId;
 
     // ===== 创建审计（INSERT时填充，不再修改） =====
 

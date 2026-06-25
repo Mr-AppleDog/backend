@@ -6,25 +6,28 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 树形实体基类 — 所有有父子关系的业务实体继承此类
+ * 树形实体基类 — 所有有父子关系的【租户域】业务实体继承此类
  *
  * 继承关系：
- *   BaseEntity ← 普通实体
- *   TreeEntity extends BaseEntity ← 树形实体（多了 parentId / ancestors / sort）
+ *   BaseEntity ← 平台级实体
+ *   TenantEntity extends BaseEntity ← 租户域实体（+tenantId）
+ *   TreeEntity extends TenantEntity ← 树形实体（多了 parentId / ancestors / sort）
  *
- * TreeEntity 自动拥有 BaseEntity 的所有字段：
- *   id / tenantId / createBy / createByName / createTime
- *   updateBy / updateByName / updateTime / isDeleted
- *   + parentId / ancestors / sort（TreeEntity自有）
+ * TreeEntity 自动拥有：
+ *   id / createBy / createByName / createTime
+ *   updateBy / updateByName / updateTime / isDeleted   ← 经 BaseEntity
+ *   tenantId                                            ← 经 TenantEntity
+ *   + parentId / ancestors / sort                       ← TreeEntity 自有
+ *
+ * ⚠️ TreeEntity extends TenantEntity：当前唯一的树实体 Menu（sys_menu）是租户域表，
+ *    故 TreeEntity 绑定租户域。未来出现平台级树时再拆 TenantTreeEntity / PlatformTreeEntity。
  *
  * 子类示例：
  *   @TableName("sys_menu")
  *   public class Menu extends TreeEntity {
- *       private String name;        ← 只写业务字段
- *       private String icon;        ← 只写业务字段
- *       // id / tenantId / createBy / createByName / createTime / ...
- *       // updateBy / updateByName / updateTime / isDeleted → 继承自BaseEntity
- *       // parentId / ancestors / sort → 继承自TreeEntity
+ *       private String name;
+ *       // id / tenantId / createBy / ... → 经 BaseEntity/TenantEntity
+ *       // parentId / ancestors / sort → 继承自 TreeEntity
  *   }
  *
  * ⚠️ ancestors（祖先路径）的作用：
@@ -44,7 +47,7 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class TreeEntity extends BaseEntity {
+public class TreeEntity extends TenantEntity {
 
     /**
      * 父节点ID — 插入时默认填充为0（顶级节点）

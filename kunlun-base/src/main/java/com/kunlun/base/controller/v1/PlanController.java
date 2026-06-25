@@ -73,7 +73,7 @@ public class PlanController {
     }
 
     @Operation(summary = "分页查询套餐列表")
-    @PreAuthorize("@perm.has('platform:plan:list')")
+    @PreAuthorize("@perm.hasAny('platform:plan:list', 'tenant:plan:list')")
     @GetMapping("/v1/plans/list")
     public Result<PageResult<PlanVO>> listPlans(PlanCriteria criteria,
                                                  @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_NUM + "") int pageNum,

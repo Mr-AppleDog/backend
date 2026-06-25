@@ -24,6 +24,7 @@ mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml   # xml 映射（用注解则空，留配置无妨）
   configuration:
     map-underscore-to-camel-case: true             # 驼峰映射（user_name → userName）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl   # SQL 日志直打控制台（联调排错用，上线前注释掉）
 
 # ===== JWT（security 模块的 JwtUtil 读这两个键） =====
 jwt:

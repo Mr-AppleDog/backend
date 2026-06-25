@@ -1,6 +1,5 @@
 package com.kunlun.base.model.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.kunlun.base.enums.LicenseType;
 import com.kunlun.base.enums.TenantStatus;
@@ -19,8 +18,9 @@ import java.time.LocalDateTime;
  *   → MybatisConstant.IGNORE_TENANT_TABLE = "sys_tenant" → 租户拦截器跳过此表
  *   → 平台管理员(SUPER_TENANT_ID=0)能看到所有租户 → 这才对
  *
- * ⚠️ BaseEntity 的 tenantId 字段 → 在 Tenant 上用 @TableField(exist = false) 排除
- *   → 不会映射到数据库列 → 数据库表没有 tenant_id → 拦截器也不会给此表加 WHERE
+ * ⚠️ Tenant 是平台级实体 → extends BaseEntity（A-1 拆分后 BaseEntity 无 tenantId 字段）
+ *   → sys_tenant 表无 tenant_id 列 → MyBatis-Plus 不会按字段映射出 tenant_id 列
+ *   → 拦截器也不会给此表加 WHERE（sys_tenant 已在 IGNORE_TENANT_TABLES）
  *
  * ⚠️ 字段设计原则：
  *   - 租户编码 tenantCode → 全局唯一（不同学校不能重名）
@@ -72,11 +72,4 @@ public class Tenant extends BaseEntity {
 
     /** 备注 */
     private String remark;
-
-    /**
-     * ⚠️ BaseEntity 的 tenantId 字段 → 在 Tenant 上排除
-     * sys_tenant 表不需要 tenant_id 列 → 它本身就是定义 tenant_id 的表
-     */
-    @TableField(exist = false)
-    private Long tenantId;
 }

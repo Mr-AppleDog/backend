@@ -19,6 +19,7 @@ mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl   # SQL 日志直打控制台（联调排错用，上线前注释掉）
 
 # ===== JWT（security 模块的 JwtUtil 读这两个键） =====
 # base 解析 auth 签发的 token → 与 auth 共用同一密钥，token 跨服务有效

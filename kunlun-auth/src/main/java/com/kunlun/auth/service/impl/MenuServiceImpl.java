@@ -5,15 +5,15 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.kunlun.auth.converter.MenuConverter;
 import com.kunlun.auth.model.criteria.MenuCriteria;
-import com.kunlun.auth.model.criteria.RoleMenuCriteria;
+import com.kunlun.auth.model.criteria.TenantRoleMenuCriteria;
 import com.kunlun.auth.model.dto.MenuCreateDTO;
 import com.kunlun.auth.model.entity.Menu;
-import com.kunlun.auth.model.entity.RoleMenu;
+import com.kunlun.auth.model.entity.TenantRoleMenu;
 import com.kunlun.auth.enums.AuthErrorCode;
 import com.kunlun.auth.mapper.MenuMapper;
 import com.kunlun.auth.model.vo.MenuTreeVO;
 import com.kunlun.auth.service.MenuService;
-import com.kunlun.auth.service.RoleMenuService;
+import com.kunlun.auth.service.TenantRoleMenuService;
 import com.kunlun.common.core.exception.BizAssert;
 import com.kunlun.common.mybatis.constant.MybatisConstant;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implements MenuService {
 
-    private final RoleMenuService roleMenuService;
+    private final TenantRoleMenuService tenantRoleMenuService;
 
     @Override
     public Long createMenu(MenuCreateDTO dto) {
@@ -100,11 +100,11 @@ public class MenuServiceImpl extends BaseServiceImpl<MenuMapper, Menu> implement
         }
 
         // 查角色关联的菜单ID → QueryBuilder（roleIds 作为 IN 条件下推到 SQL，不查全表再内存 filter）
-        RoleMenuCriteria rmCriteria = new RoleMenuCriteria();
+        TenantRoleMenuCriteria rmCriteria = new TenantRoleMenuCriteria();
         rmCriteria.setRoleIds(roleIds);
-        List<Long> menuIds = roleMenuService.list(QueryBuilder.build(rmCriteria))
+        List<Long> menuIds = tenantRoleMenuService.list(QueryBuilder.build(rmCriteria))
                 .stream()
-                .map(RoleMenu::getMenuId)
+                .map(TenantRoleMenu::getMenuId)
                 .toList();
 
         if (CollUtil.isEmpty(menuIds)) {

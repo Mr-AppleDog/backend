@@ -1,12 +1,12 @@
 package com.kunlun.auth.controller.v1;
 
-import com.kunlun.auth.model.criteria.RoleMenuCriteria;
+import com.kunlun.auth.model.criteria.TenantRoleMenuCriteria;
 import com.kunlun.auth.model.dto.AssignMenuDTO;
 import com.kunlun.auth.model.dto.RoleCreateDTO;
-import com.kunlun.auth.model.entity.Role;
-import com.kunlun.auth.model.entity.RoleMenu;
-import com.kunlun.auth.service.RoleMenuService;
-import com.kunlun.auth.service.RoleService;
+import com.kunlun.auth.model.entity.TenantRole;
+import com.kunlun.auth.model.entity.TenantRoleMenu;
+import com.kunlun.auth.service.TenantRoleMenuService;
+import com.kunlun.auth.service.TenantRoleService;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
 import com.kunlun.common.core.response.Result;
 import com.kunlun.common.log.annotation.AuditLog;
@@ -32,15 +32,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RoleController {
 
-    private final RoleService roleService;
-    private final RoleMenuService roleMenuService;
+    private final TenantRoleService tenantRoleService;
+    private final TenantRoleMenuService tenantRoleMenuService;
 
     @Operation(summary = "创建角色")
     @PreAuthorize("@perm.has('tenant:role:add')")
     @AuditLog(module = "角色", value = "创建角色", type = OperationType.INSERT)
     @PostMapping("/v1/roles")
     public Result<Long> createRole(@Valid @RequestBody RoleCreateDTO dto) {
-        return Result.success(roleService.createRole(dto));
+        return Result.success(tenantRoleService.createRole(dto));
     }
 
     @Operation(summary = "更新角色")
@@ -48,7 +48,7 @@ public class RoleController {
     @AuditLog(module = "角色", value = "更新角色", type = OperationType.UPDATE)
     @PostMapping("/v1/roles/{id}/update")
     public Result<Void> updateRole(@PathVariable Long id, @Valid @RequestBody RoleCreateDTO dto) {
-        roleService.updateRole(id, dto);
+        tenantRoleService.updateRole(id, dto);
         return Result.success();
     }
 
@@ -57,22 +57,22 @@ public class RoleController {
     @AuditLog(module = "角色", value = "删除角色", type = OperationType.DELETE)
     @PostMapping("/v1/roles/{id}/delete")
     public Result<Void> deleteRole(@PathVariable Long id) {
-        roleService.removeById(id);
+        tenantRoleService.removeById(id);
         return Result.success();
     }
 
     @Operation(summary = "查询角色详情")
     @PreAuthorize("@perm.has('tenant:role:read')")
     @GetMapping("/v1/roles/{id}")
-    public Result<Role> getRole(@PathVariable Long id) {
-        return Result.success(roleService.getById(id));
+    public Result<TenantRole> getRole(@PathVariable Long id) {
+        return Result.success(tenantRoleService.getById(id));
     }
 
     @Operation(summary = "查询角色列表")
     @PreAuthorize("@perm.has('tenant:role:list')")
     @GetMapping("/v1/roles/list")
-    public Result<List<Role>> listRoles() {
-        return Result.success(roleService.list());
+    public Result<List<TenantRole>> listRoles() {
+        return Result.success(tenantRoleService.list());
     }
 
     @Operation(summary = "获取角色已分配的菜单ID列表")
@@ -80,11 +80,11 @@ public class RoleController {
     @GetMapping("/v1/roles/{id}/menus")
     public Result<List<Long>> getRoleMenuIds(@PathVariable Long id) {
         // 查角色已分配的菜单ID → QueryBuilder
-        RoleMenuCriteria criteria = new RoleMenuCriteria();
+        TenantRoleMenuCriteria criteria = new TenantRoleMenuCriteria();
         criteria.setRoleId(id);
-        List<RoleMenu> roleMenus = roleMenuService.list(QueryBuilder.build(criteria));
+        List<TenantRoleMenu> roleMenus = tenantRoleMenuService.list(QueryBuilder.build(criteria));
         List<Long> menuIds = roleMenus.stream()
-                .map(RoleMenu::getMenuId)
+                .map(TenantRoleMenu::getMenuId)
                 .toList();
         return Result.success(menuIds);
     }
@@ -94,7 +94,7 @@ public class RoleController {
     @AuditLog(module = "角色", value = "分配菜单给角色", type = OperationType.UPDATE)
     @PostMapping("/v1/roles/{id}/assign-menus")
     public Result<Void> assignMenus(@PathVariable Long id, @Valid @RequestBody AssignMenuDTO dto) {
-        roleService.assignMenus(id, dto);
+        tenantRoleService.assignMenus(id, dto);
         return Result.success();
     }
 
@@ -103,7 +103,7 @@ public class RoleController {
     @AuditLog(module = "角色", value = "分配角色给用户", type = OperationType.UPDATE)
     @PostMapping("/v1/users/{userId}/roles/{roleId}")
     public Result<Void> assignRoleToUser(@PathVariable Long userId, @PathVariable Long roleId) {
-        roleService.assignRoleToUser(userId, roleId);
+        tenantRoleService.assignRoleToUser(userId, roleId);
         return Result.success();
     }
 }

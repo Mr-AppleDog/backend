@@ -32,9 +32,10 @@ public final class GatewayConstant {
     // ===== 鉴权白名单（网关入口路径，含模块前缀；网关在 StripPrefix 前匹配）=====
     // ⚠️ 下游 SecurityConfig permitAll 是「剥离前缀后」的 /v1/...；网关白名单是「剥离前」的 /模块/v1/...，二者要对应
     public static final String[] WHITELIST = {
-        "/auth/v1/auth/login",      // 登录（公开）
-        "/auth/v1/auth/register",   // 注册（公开）
-        "/base/v1/tenants/register" // 租户自助注册（公开）
+        "/auth/v1/auth/login",               // 登录（公开）
+        "/auth/v1/auth/platform/login",      // 平台登录（公开）
+        "/auth/v1/auth/register",            // 注册（公开）
+        "/base/v1/tenants/register"          // 租户自助注册（公开）
     };
 
     // ===== 网关层错误码（镜像 Result 的 JSON 结构，不依赖 common-core）=====

@@ -1,6 +1,5 @@
 package com.kunlun.base.model.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.kunlun.common.mybatis.entity.BaseEntity;
 import lombok.Data;
@@ -12,7 +11,7 @@ import java.math.BigDecimal;
  * 套餐实体 — 平台级表（所有租户共享同一套套餐定义）
  *
  * ⚠️ sys_plan 是 IGNORE_TENANT_TABLES 之一 → 不受租户隔离 → 平台管理员管理所有套餐
- * ⚠️ 和 Tenant 同理：tenantId 用 @TableField(exist=false) 排除（平台级表无 tenant_id 列）
+ * ⚠️ 和 Tenant 同理：平台级表无 tenant_id 列 → extends BaseEntity（A-1 拆分后 BaseEntity 无 tenantId，天然不映射）
  *
  * 字段设计：
  *   - planCode 全局唯一（套餐编码，如 TRIAL/STANDARD/PREMIUM）
@@ -55,8 +54,4 @@ public class Plan extends BaseEntity {
 
     /** 套餐描述 */
     private String description;
-
-    /** 平台级表无 tenant_id 列 → 排除继承来的字段 */
-    @TableField(exist = false)
-    private Long tenantId;
 }

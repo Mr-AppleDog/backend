@@ -79,14 +79,14 @@ public class TenantController {
     }
 
     @Operation(summary = "查询租户详情")
-    @PreAuthorize("@perm.has('platform:tenant:read')")
+    @PreAuthorize("@perm.hasAny('platform:tenant:read', 'tenant:tenant:read')")
     @GetMapping("/v1/tenants/{id}")
     public Result<TenantVO> getTenant(@PathVariable Long id) {
         return Result.success(tenantService.getTenantDetail(id));
     }
 
     @Operation(summary = "分页查询租户列表")
-    @PreAuthorize("@perm.has('platform:tenant:list')")
+    @PreAuthorize("@perm.hasAny('platform:tenant:list', 'tenant:tenant:list')")
     @GetMapping("/v1/tenants/list")
     public Result<PageResult<TenantVO>> listTenants(TenantCriteria criteria,
                                                      @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_NUM + "") int pageNum,

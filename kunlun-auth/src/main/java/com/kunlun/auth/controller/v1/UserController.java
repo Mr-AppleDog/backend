@@ -1,14 +1,14 @@
 package com.kunlun.auth.controller.v1;
 
-import com.kunlun.auth.model.criteria.UserCriteria;
+import com.kunlun.auth.model.criteria.TenantUserCriteria;
 import com.kunlun.auth.model.dto.AssignRolesDTO;
 import com.kunlun.auth.model.dto.ResetPasswordDTO;
 import com.kunlun.auth.model.dto.UserUpdateDTO;
-import com.kunlun.auth.model.entity.Role;
-import com.kunlun.auth.model.entity.User;
+import com.kunlun.auth.model.entity.TenantRole;
+import com.kunlun.auth.model.entity.TenantUser;
 import com.kunlun.auth.model.vo.UserInfoVO;
-import com.kunlun.auth.service.RoleService;
-import com.kunlun.auth.service.UserService;
+import com.kunlun.auth.service.TenantRoleService;
+import com.kunlun.auth.service.TenantUserService;
 import com.kunlun.common.core.response.PageResult;
 import com.kunlun.common.core.response.Result;
 import com.kunlun.common.mybatis.constant.MybatisConstant;
@@ -38,16 +38,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserController {
 
-    private final UserService userService;
-    private final RoleService roleService;
+    private final TenantUserService tenantUserService;
+    private final TenantRoleService tenantRoleService;
 
     @Operation(summary = "用户列表查询")
     @PreAuthorize("@perm.has('tenant:user:list')")
     @GetMapping("/v1/users/list")
-    public Result<PageResult<User>> listUsers(UserCriteria criteria,
+    public Result<PageResult<TenantUser>> listUsers(TenantUserCriteria criteria,
                                                @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_NUM + "") int pageNum,
                                                @RequestParam(defaultValue = MybatisConstant.DEFAULT_PAGE_SIZE + "") int pageSize) {
-        return Result.success(userService.listUsers(criteria, pageNum, pageSize));
+        return Result.success(tenantUserService.listUsers(criteria, pageNum, pageSize));
     }
 
     @Operation(summary = "获取当前用户信息 — 用户+角色+权限")
@@ -55,21 +55,21 @@ public class UserController {
     @GetMapping("/v1/users/me")
     public Result<UserInfoVO> getUserInfo() {
         Long userId = SecurityUtils.getUserId();
-        return Result.success(userService.getUserInfo(userId));
+        return Result.success(tenantUserService.getUserInfo(userId));
     }
 
     @Operation(summary = "用户详情")
     @PreAuthorize("@perm.has('tenant:user:read')")
     @GetMapping("/v1/users/{id}")
-    public Result<User> getUser(@PathVariable Long id) {
-        return Result.success(userService.getById(id));
+    public Result<TenantUser> getUser(@PathVariable Long id) {
+        return Result.success(tenantUserService.getById(id));
     }
 
     @Operation(summary = "更新用户")
     @PreAuthorize("@perm.has('tenant:user:edit')")
     @PostMapping("/v1/users/{id}/update")
     public Result<Void> updateUser(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO dto) {
-        userService.updateUser(id, dto);
+        tenantUserService.updateUser(id, dto);
         return Result.success();
     }
 
@@ -77,7 +77,7 @@ public class UserController {
     @PreAuthorize("@perm.has('tenant:user:del')")
     @PostMapping("/v1/users/{id}/delete")
     public Result<Void> deleteUser(@PathVariable Long id) {
-        userService.removeById(id);
+        tenantUserService.removeById(id);
         return Result.success();
     }
 
@@ -85,8 +85,8 @@ public class UserController {
     @PreAuthorize("@perm.has('tenant:user:read')")
     @GetMapping("/v1/users/{id}/roles")
     public Result<List<Long>> getUserRoleIds(@PathVariable Long id) {
-        return Result.success(roleService.getUserRoles(id).stream()
-                .map(Role::getId)
+        return Result.success(tenantRoleService.getUserRoles(id).stream()
+                .map(TenantRole::getId)
                 .toList());
     }
 
@@ -94,7 +94,7 @@ public class UserController {
     @PreAuthorize("@perm.has('tenant:user:role')")
     @PostMapping("/v1/users/{id}/assign-roles")
     public Result<Void> assignRoles(@PathVariable Long id, @Valid @RequestBody AssignRolesDTO dto) {
-        userService.assignRoles(id, dto.getRoleIds());
+        tenantUserService.assignRoles(id, dto.getRoleIds());
         return Result.success();
     }
 
@@ -102,7 +102,7 @@ public class UserController {
     @PreAuthorize("@perm.has('tenant:user:role')")
     @PostMapping("/v1/users/{id}/reset-password")
     public Result<Void> resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordDTO dto) {
-        userService.resetPassword(id, dto.getNewPassword());
+        tenantUserService.resetPassword(id, dto.getNewPassword());
         return Result.success();
     }
 }

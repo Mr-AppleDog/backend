@@ -39,6 +39,13 @@ public enum AuthErrorCode implements IErrorCode {
     USER_ROLE_EXISTS(1050, "用户已拥有该角色"),
     ROLE_MENU_EXISTS(1051, "角色已拥有该菜单权限"),
 
+    // ===== 三 realm 权限段 1060-1069（G 阶段新增）=====
+    REALM_REQUIRED(1060, "登录需指定用户域"),
+    REALM_MISMATCH(1061, "用户域与接口要求不匹配"),
+    PLATFORM_REQUIRED(1062, "该操作仅限平台用户"),
+    TENANT_REQUIRED(1063, "该操作仅限租户用户"),
+    TENANT_CODE_REQUIRED(1064, "租户用户登录需提供租户标识"),
+
     ;
 
     private final int code;

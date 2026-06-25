@@ -1,15 +1,15 @@
 package com.kunlun.auth.service.impl;
 
 import com.kunlun.auth.api.dto.TenantInitDTO;
-import com.kunlun.auth.converter.UserConverter;
+import com.kunlun.auth.converter.TenantUserConverter;
 import com.kunlun.auth.mapper.MenuMapper;
 import com.kunlun.auth.model.dto.AssignMenuDTO;
 import com.kunlun.auth.model.entity.Menu;
-import com.kunlun.auth.model.entity.Role;
-import com.kunlun.auth.model.entity.User;
-import com.kunlun.auth.service.RoleService;
+import com.kunlun.auth.model.entity.TenantRole;
+import com.kunlun.auth.model.entity.TenantUser;
+import com.kunlun.auth.service.TenantRoleService;
 import com.kunlun.auth.service.TenantInitService;
-import com.kunlun.auth.service.UserService;
+import com.kunlun.auth.service.TenantUserService;
 import com.kunlun.common.mybatis.constant.MybatisConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,8 +37,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class TenantInitServiceImpl implements TenantInitService {
 
-    private final UserService userService;
-    private final RoleService roleService;
+    private final TenantUserService tenantUserService;
+    private final TenantRoleService tenantRoleService;
     private final MenuMapper menuMapper;
     private final PasswordEncoder passwordEncoder;
 
@@ -48,19 +48,19 @@ public class TenantInitServiceImpl implements TenantInitService {
         Long tenantId = dto.getTenantId();
 
         // ① 建管理员用户（显式 setTenantId；密码 Service 加密覆盖 Converter 拷贝的明文，规则7）
-        User user = UserConverter.INSTANCE.toEntity(dto);
+        TenantUser user = TenantUserConverter.INSTANCE.toEntity(dto);
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setStatus(0);
         user.setTenantId(tenantId);
-        userService.save(user);
+        tenantUserService.save(user);
 
         // ② 建默认 ADMIN 角色（显式 setTenantId）
-        Role role = new Role();
+        TenantRole role = new TenantRole();
         role.setRoleName("管理员");
         role.setRoleCode("ADMIN");
         role.setStatus(0);
         role.setTenantId(tenantId);
-        roleService.save(role);
+        tenantRoleService.save(role);
 
         // ③ 复制平台菜单模板到租户（保持树结构，重设 parentId/ancestors/tenantId）
         List<Long> newMenuIds = copyTemplateMenus(tenantId);
@@ -68,10 +68,10 @@ public class TenantInitServiceImpl implements TenantInitService {
         // ④ 管理员角色分配全部新菜单（AssignMenuDTO 只 menuIds，roleId 路径传 → assignMenus(roleId, dto)）
         AssignMenuDTO assignMenu = new AssignMenuDTO();
         assignMenu.setMenuIds(newMenuIds);
-        roleService.assignMenus(role.getId(), assignMenu);
+        tenantRoleService.assignMenus(role.getId(), assignMenu);
 
         // ⑤ 用户分配管理员角色
-        roleService.assignRoleToUser(user.getId(), role.getId());
+        tenantRoleService.assignRoleToUser(user.getId(), role.getId());
 
         log.info("租户管理员初始化完成 tenantId={}, userId={}", tenantId, user.getId());
         return user.getId();

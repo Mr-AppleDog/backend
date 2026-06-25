@@ -1,8 +1,9 @@
 package com.kunlun.auth.controller.v1;
 
-import com.kunlun.auth.model.dto.LoginDTO;
+import com.kunlun.auth.model.dto.PlatformLoginDTO;
 import com.kunlun.auth.model.dto.RegisterDTO;
-import com.kunlun.auth.service.UserService;
+import com.kunlun.auth.model.dto.TenantLoginDTO;
+import com.kunlun.auth.service.TenantUserService;
 import com.kunlun.auth.model.vo.LoginVO;
 import com.kunlun.common.core.response.Result;
 import com.kunlun.common.log.annotation.AuditLog;
@@ -30,19 +31,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final UserService userService;
+    private final TenantUserService tenantUserService;
 
     @Operation(summary = "用户注册")
     @AuditLog(module = "认证", value = "用户注册", type = OperationType.INSERT)
     @PostMapping("/v1/auth/register")
     public Result<Long> register(@Valid @RequestBody RegisterDTO dto) {
-        return Result.success(userService.register(dto));
+        return Result.success(tenantUserService.register(dto));
     }
 
-    @Operation(summary = "用户登录")
-    @AuditLog(module = "认证", value = "用户登录", type = OperationType.LOGIN, recordParam = false)
+    @Operation(summary = "租户用户登录")
+    @AuditLog(module = "认证", value = "租户登录", type = OperationType.LOGIN, recordParam = false)
     @PostMapping("/v1/auth/login")
-    public Result<LoginVO> login(@Valid @RequestBody LoginDTO dto) {
-        return Result.success(userService.login(dto));
+    public Result<LoginVO> login(@Valid @RequestBody TenantLoginDTO dto) {
+        return Result.success(tenantUserService.login(dto));
+    }
+
+    @Operation(summary = "平台用户登录")
+    @AuditLog(module = "认证", value = "平台登录", type = OperationType.LOGIN, recordParam = false)
+    @PostMapping("/v1/auth/platform/login")
+    public Result<LoginVO> platformLogin(@Valid @RequestBody PlatformLoginDTO dto) {
+        return Result.success(tenantUserService.loginPlatform(dto));
     }
 }
