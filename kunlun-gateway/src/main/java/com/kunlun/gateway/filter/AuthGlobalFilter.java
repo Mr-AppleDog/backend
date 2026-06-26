@@ -86,6 +86,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         }
 
         // 5. 成功 → 用 set() 覆盖注入身份头并放行（token 原样透传，下游继续自解析）
+        // todo 为什么取出来然后重新覆盖
         String userId   = String.valueOf(claims.get(GatewayConstant.CLAIM_USER_ID));
         String tenantId = String.valueOf(claims.get(GatewayConstant.CLAIM_TENANT_ID));
         String userName = claims.get(GatewayConstant.CLAIM_USER_NAME, String.class);
@@ -135,6 +136,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     }
 
     /** 统一返回错误 JSON（结构同下游 Result.fail） */
+    // 这里为什么要手写返回请求体
     private Mono<Void> reject(ServerWebExchange exchange, HttpStatus status, int code, String msg) {
         ServerHttpResponse response = exchange.getResponse();
         response.setStatusCode(status);

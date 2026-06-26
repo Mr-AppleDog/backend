@@ -46,6 +46,10 @@ public enum AuthErrorCode implements IErrorCode {
     TENANT_REQUIRED(1063, "该操作仅限租户用户"),
     TENANT_CODE_REQUIRED(1064, "租户用户登录需提供租户标识"),
 
+    // ===== account 登录段 1065-1066（hotfix08 新增：account 全局唯一登录模型）=====
+    ACCOUNT_REQUIRED(1065, "手机号或邮箱至少填写一个"),
+    ACCOUNT_EXISTS(1066, "该手机号或邮箱已被注册"),
+
     ;
 
     private final int code;

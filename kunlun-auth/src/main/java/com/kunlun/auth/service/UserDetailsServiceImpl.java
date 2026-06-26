@@ -3,7 +3,6 @@ package com.kunlun.auth.service;
 import cn.hutool.core.collection.CollUtil;
 import com.kunlun.auth.mapper.SysUserMapper;
 import com.kunlun.auth.mapper.TenantUserMapper;
-import com.kunlun.auth.mapper.TenantLookupMapper;
 import com.kunlun.auth.model.criteria.SysUserCriteria;
 import com.kunlun.auth.model.criteria.TenantUserCriteria;
 import com.kunlun.auth.model.entity.TenantRole;
@@ -13,6 +12,8 @@ import com.kunlun.auth.model.entity.TenantUser;
 import com.kunlun.common.mybatis.criteria.QueryBuilder;
 import com.kunlun.common.security.context.LoginUser;
 import com.kunlun.common.security.context.Realm;
+
+import cn.hutool.core.lang.Validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -24,18 +25,21 @@ import java.util.List;
 /**
  * Spring Security 用户加载 — 登录认证时由 AuthenticationManager 调用
  *
- * ⚠️ D 改造：登录分流（principal 拼 realm 前缀路由）
- *   TenantUserServiceImpl.doLogin 拼 principal = "realm::[tenantCode::]username"
- *   → loadUserByUsername 解析前缀 → loadPlatform（查 sys_user）/ loadTenant（tenantCode→tenantId→精确查 tenant_user）
- *   → A-2 的"先查 sys_user 后查 tenant_user"最小分流废弃（解决跨租户重名 + 平台/租户重名歧义）
+ * ⚠️ hotfix08 改造：account 全局唯一登录模型
+ *   TenantUserServiceImpl.doLogin 拼 principal = "realm::account"（两段）
+ *   → loadUserByUsername 解析 realm + account → loadPlatform（按 account 查 sys_user）/ loadTenant（按 account 查 tenant_user 取 tenantId）
+ *   → 不再需要 tenantCode 定位租户（account 跨 sys_user+tenant_user 全局唯一，命中即定租户）
+ *   → 回退 D 阶段 tenantCode 分流：principal 三段→两段，废弃 TenantLookupMapper（不再注入）
+ *
+ * ⚠️ account 格式判断用 Hutool Validator（规则4 工具类）：isMobile(account) → 查 phone；否则查 email
  *
  * ⚠️ 平台用户 tenantId=null（sys_user 无 tenant_id 列）→ LoginUser.tenantId=null
- *   → TenantLineHandlerImpl 走 null 放行分支 → 平台用户可跨租户查数据（§1.3）
+ *   → TenantLineHandlerImpl 走 null 放行分支 → 平台用户可跨租户查数据
  *
  * ⚠️ B 改造：角色加载按 realm 分流
  *   平台 → SysRoleService（查 sys_role/sys_user_role/sys_role_menu + sys_menu，admin 平台角色在此）
  *   租户 → TenantRoleService（查 tenant_role/tenant_user_role/tenant_role_menu + sys_menu）
- *   认证阶段无 SecurityContext → 租户拦截器放行 → 平台/租户表都能按 username/userId 查到
+ *   认证阶段无 SecurityContext → 租户拦截器放行 → account 全局查 tenant_user 命中一条
  *
  * ⚠️ 断环（hotfix01）：直连 Mapper 查询，不依赖 UserService（避免构造器循环依赖）
  */
@@ -44,17 +48,17 @@ import java.util.List;
 public class UserDetailsServiceImpl implements UserDetailsService {
 
     private final TenantUserMapper tenantUserMapper;           // 租户用户（tenant_user）
-    private final SysUserMapper sysUserMapper;     // 平台用户（sys_user，A-2 新增）
-    private final TenantLookupMapper tenantLookupMapper;   // D 新增：按 tenantCode 查租户ID（登录用）
+    private final SysUserMapper sysUserMapper;                  // 平台用户（sys_user）
     private final TenantRoleService tenantRoleService;
     private final MenuService menuService;
-    private final SysRoleService sysRoleService;   // B 新增：平台角色（平台分支用）
+    private final SysRoleService sysRoleService;                // 平台角色（平台分支用）
 
     @Override
     public UserDetails loadUserByUsername(String principal) throws UsernameNotFoundException {
-        // principal 格式：platform::{username} 或 tenant::{tenantCode}::{username}
-        // 由 TenantUserServiceImpl.doLogin 拼接（username 拼域前缀，复用默认 DaoAuthenticationProvider）
-        String[] parts = principal.split("::", 3);
+        // principal 格式（hotfix08）：platform::{account} 或 tenant::{account}
+        // 由 TenantUserServiceImpl.doLogin 拼接（account 拼域前缀，复用默认 DaoAuthenticationProvider）
+        // （D 阶段三段 tenant::tenantCode::username 废弃 → split("::", 2) 限两段，account 本身不含 ::）
+        String[] parts = principal.split("::", 2);
         if (parts.length < 2) {
             throw new UsernameNotFoundException("无效的登录凭证格式");
         }
@@ -66,19 +70,24 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         }
 
         return switch (realm) {
-            case PLATFORM -> loadPlatform(parts[1]);                       // username
-            case TENANT   -> loadTenant(parts[1], parts[2]);               // tenantCode, username
+            case PLATFORM -> loadPlatform(parts[1]);      // account
+            case TENANT   -> loadTenant(parts[1]);        // account
             case USER     -> throw new UsernameNotFoundException("C端登录未开放（Phase 7）");
         };
     }
 
     /**
-     * 平台登录：查 sys_user（SysUserCriteria.username 是 EQ 精确匹配；sys_user 在 IGNORE_TENANT_TABLES）
+     * 平台登录：按 account 查 sys_user（hotfix08：account=邮箱/手机号，全局唯一）
+     * account 格式判断用 Hutool Validator → 查 phone 或 email
      * 平台 tenantId=null（sys_user 无 tenant_id 列）→ LoginUser.tenantId=null → 拦截器放行跨租户查
      */
-    private LoginUser loadPlatform(String username) {
+    private LoginUser loadPlatform(String account) {
         SysUserCriteria c = new SysUserCriteria();
-        c.setUsernameExact(username);
+        if (Validator.isMobile(account)) {
+            c.setPhone(account);
+        } else {
+            c.setEmail(account);
+        }
         SysUser u = sysUserMapper.selectOne(QueryBuilder.build(c));
         if (u == null) {
             throw new UsernameNotFoundException("用户不存在");
@@ -87,27 +96,24 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     /**
-     * 租户登录：tenantCode → tenantId → 精确查 tenant_user(tenantId, username)
+     * 租户登录：按 account 查 tenant_user（hotfix08：account 全局唯一，命中即定租户，取 tenantId）
+     * 不再需要 tenantCode→tenantId（TenantLookupMapper 废弃）
      *
-     * ⚠️ 方案 Y（criteria 加内部字段）：criteria 自拼 WHERE tenant_id=? AND username=?
-     *   认证阶段 SecurityUtils.getTenantId()=null → 拦截器 ignoreTable 放行（不拼 tenant_id）
-     *   → 由 criteria 的 tenantId + usernameExact 自拼，精确查 (tenantId, username)
-     *   不依赖拦截器、无 ThreadLocal、无时序约束
+     * ⚠️ 认证阶段 SecurityUtils.getTenantId()=null → 拦截器放行（不拼 tenant_id）
+     *    → 由 criteria 的 phone/email 自拼 WHERE，account 全局唯一命中一条（migration 后 uk_phone/uk_email 兜底）
      */
-    private LoginUser loadTenant(String tenantCode, String username) {
-        Long tenantId = tenantLookupMapper.selectIdByCode(tenantCode);
-        if (tenantId == null) {
-            throw new UsernameNotFoundException("租户不存在");
-        }
-
+    private LoginUser loadTenant(String account) {
         TenantUserCriteria c = new TenantUserCriteria();
-        c.setTenantId(tenantId);
-        c.setUsernameExact(username);
+        if (Validator.isMobile(account)) {
+            c.setPhone(account);
+        } else {
+            c.setEmail(account);
+        }
         TenantUser u = tenantUserMapper.selectOne(QueryBuilder.build(c));
         if (u == null) {
             throw new UsernameNotFoundException("用户不存在");
         }
-        return buildLoginUser(u, Realm.TENANT, tenantId);
+        return buildLoginUser(u, Realm.TENANT, u.getTenantId());
     }
 
     /**

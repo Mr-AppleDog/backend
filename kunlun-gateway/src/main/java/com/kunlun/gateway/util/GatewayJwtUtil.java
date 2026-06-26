@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
  *   签发方（auth）和校验方（网关）共用同一把 HMAC 密钥才能验签通过。
  *   三个 application.yml 的 jwt.secret 逐字符一致。
  */
+//todo 我觉网关模块的jWTUTil 和 Gateway Response有些冗余
 @Component
 public class GatewayJwtUtil {
 

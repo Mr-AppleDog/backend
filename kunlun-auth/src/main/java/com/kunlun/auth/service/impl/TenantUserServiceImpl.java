@@ -2,6 +2,7 @@ package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -25,6 +26,7 @@ import com.kunlun.auth.mapper.TenantUserMapper;
 import com.kunlun.auth.mapper.SysUserMapper;
 import com.kunlun.auth.model.vo.LoginVO;
 import com.kunlun.auth.model.vo.UserInfoVO;
+import com.kunlun.auth.service.AccountUniquenessChecker;
 import com.kunlun.auth.service.MenuService;
 import com.kunlun.auth.service.TenantRoleService;
 import com.kunlun.auth.service.SysRoleService;
@@ -71,6 +73,7 @@ public class TenantUserServiceImpl extends BaseServiceImpl<TenantUserMapper, Ten
     private final PasswordEncoder passwordEncoder;
     private final SysUserMapper sysUserMapper;     // A-2 新增：平台用户查询
     private final SysRoleService sysRoleService;   // B 新增：平台角色/权限（getUserInfo 平台分支用）
+    private final AccountUniquenessChecker accountUniquenessChecker;   // hotfix08：account 全局查重
 
     @Override
     public BaseConverter<?, TenantUser> getConverter() {
@@ -79,40 +82,44 @@ public class TenantUserServiceImpl extends BaseServiceImpl<TenantUserMapper, Ten
 
     @Override
     public Long register(RegisterDTO dto) {
-        // 检查用户名唯一性 → QueryBuilder + BizAssert.isNull
-        TenantUserCriteria criteria = new TenantUserCriteria();
-        criteria.setUsername(dto.getUsername());
-        TenantUser existing = getOne(QueryBuilder.build(criteria));
-        BizAssert.isNull(existing, AuthErrorCode.USERNAME_EXISTS);
+        // account 至少一个（phone/email）— Service 层校验（注解难表达"至少一个"）
+        BizAssert.isTrue(StrUtil.isNotBlank(dto.getPhone()) || StrUtil.isNotBlank(dto.getEmail()),
+                AuthErrorCode.ACCOUNT_REQUIRED);
 
-        // Converter 同名字段拷贝，password 加密 + status 默认值由 Service 补（规则7）
+        // account 全局查重（跨 sys_user+tenant_user 两表）
+        String account = StrUtil.isNotBlank(dto.getPhone()) ? dto.getPhone() : dto.getEmail();
+        BizAssert.isFalse(accountUniquenessChecker.exists(account), AuthErrorCode.ACCOUNT_EXISTS);
+
+        // username 不再查重（可重复显示名）
+
+        // Converter 同名字段拷贝，password 加密 + status + tenantId 由 Service 补（规则7）
         TenantUser user = TenantUserConverter.INSTANCE.toEntity(dto);
         user.setPassword(passwordEncoder.encode(dto.getPassword()));   // BCryptPasswordEncoder 加密
         user.setStatus(0);
-
+        user.setTenantId(SecurityUtils.getTenantId());   // ⚠️ 修既有 bug：register 未 set tenantId（登录后建用户才有值；公开 /v1/auth/register 无上下文为 null）
         save(user);
         return user.getId();
     }
 
     @Override
     public LoginVO login(TenantLoginDTO dto) {
-        // 拼 principal：tenant::{tenantCode}::{username} → loadUserByUsername 解析路由
-        String principal = "tenant::" + dto.getTenantCode() + "::" + dto.getUsername();
+        // 拼 principal：tenant::{account} → loadUserByUsername 解析路由（hotfix08：account 全局唯一，去 tenantCode）
+        String principal = "tenant::" + dto.getAccount();
         return doLogin(principal, dto.getPassword());
     }
 
     @Override
     public LoginVO loginPlatform(PlatformLoginDTO dto) {
-        // 拼 principal：platform::{username}
-        String principal = "platform::" + dto.getUsername();
+        // 拼 principal：platform::{account}（hotfix08：username → account）
+        String principal = "platform::" + dto.getAccount();
         return doLogin(principal, dto.getPassword());
     }
 
     /**
      * 公共登录流程：防暴力破解 → authenticate → 签 token → LoginVO
      *
-     * ⚠️ failKey 用 principal（带 realm+tenantCode+username）→ 跨租户同名不串台
-     * ⚠️ 认证失败统一抛 USERNAME_OR_PASSWORD_WRONG（不区分租户不存在/用户不存在/密码错，防信息泄露）
+     * ⚠️ failKey 用 principal（带 realm+account）→ 跨账号不串台
+     * ⚠️ 认证失败统一抛 USERNAME_OR_PASSWORD_WRONG（不区分用户不存在/密码错，防信息泄露）
      */
     private LoginVO doLogin(String principal, String password) {
         // ===== 1. 防暴力破解：检查是否被锁定 =====

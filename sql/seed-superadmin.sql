@@ -62,3 +62,11 @@ WHERE m.tenant_id = 0 AND m.is_deleted = 0        -- sys_menu 仍带 tenant_id�
     SELECT 1 FROM sys_role_menu ex
     WHERE ex.role_id = 1 AND ex.menu_id = m.id
   );
+
+-- ⑤ admin 补 account（hotfix08：登录改 account 全局唯一，admin 必须有 phone 或 email 才能登录）
+--    幂等：IF 处理 NULL 与空串，WHERE 只更新缺失的行；与 migration-hotfix08-account.sql 同义，覆盖"只跑 seed 未跑 migration"的补全路径
+UPDATE sys_user
+SET phone = IF(phone IS NULL OR phone = '', '13800000000', phone),
+    email = IF(email IS NULL OR email = '', 'admin@kunlun.com', email)
+WHERE username = 'admin' AND is_deleted = 0
+  AND (phone IS NULL OR phone = '' OR email IS NULL OR email = '');

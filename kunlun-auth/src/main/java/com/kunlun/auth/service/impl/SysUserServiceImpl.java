@@ -1,6 +1,7 @@
 package com.kunlun.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.kunlun.auth.converter.SysUserConverter;
@@ -14,6 +15,7 @@ import com.kunlun.auth.model.dto.UserUpdateDTO;
 import com.kunlun.auth.model.entity.SysRole;
 import com.kunlun.auth.model.entity.SysUser;
 import com.kunlun.auth.model.entity.SysUserRole;
+import com.kunlun.auth.service.AccountUniquenessChecker;
 import com.kunlun.auth.service.SysRoleService;
 import com.kunlun.auth.service.SysUserService;
 import com.kunlun.common.core.exception.BizAssert;
@@ -46,6 +48,7 @@ public class SysUserServiceImpl extends BaseServiceImpl<SysUserMapper, SysUser> 
     private final SysUserRoleMapper sysUserRoleMapper;
     private final SysRoleService sysRoleService;
     private final PasswordEncoder passwordEncoder;
+    private final AccountUniquenessChecker accountUniquenessChecker;   // hotfix08：account 全局查重
 
     @Override
     public BaseConverter<?, SysUser> getConverter() {
@@ -61,17 +64,21 @@ public class SysUserServiceImpl extends BaseServiceImpl<SysUserMapper, SysUser> 
 
     @Override
     public Long createUser(RegisterDTO dto) {
-        // 检查用户名唯一性 → usernameExact 精确查（平台全局唯一）
-        SysUserCriteria c = new SysUserCriteria();
-        c.setUsernameExact(dto.getUsername());
-        SysUser existing = getOne(QueryBuilder.build(c));
-        BizAssert.isNull(existing, AuthErrorCode.USERNAME_EXISTS);
+        // account 至少一个（phone/email）— Service 层校验（注解难表达"至少一个"）
+        BizAssert.isTrue(StrUtil.isNotBlank(dto.getPhone()) || StrUtil.isNotBlank(dto.getEmail()),
+                AuthErrorCode.ACCOUNT_REQUIRED);
+
+        // account 全局查重（跨 sys_user+tenant_user 两表）
+        String account = StrUtil.isNotBlank(dto.getPhone()) ? dto.getPhone() : dto.getEmail();
+        BizAssert.isFalse(accountUniquenessChecker.exists(account), AuthErrorCode.ACCOUNT_EXISTS);
+
+        // username 不再查重（可重复显示名）
 
         // Converter 同名字段拷贝，password 加密 + status 默认值由 Service 补（规则7）
         SysUser user = SysUserConverter.INSTANCE.toEntity(dto);
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setStatus(0);
-
+        // sys_user 无 tenantId（平台域），不 set
         save(user);
         return user.getId();
     }

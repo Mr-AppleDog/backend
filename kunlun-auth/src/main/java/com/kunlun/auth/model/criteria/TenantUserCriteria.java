@@ -52,6 +52,10 @@ public class TenantUserCriteria extends BaseCriteria<TenantUser> {
     @Query(type = QueryType.EQ)
     private String phone;
 
+    /** 邮箱精确匹配（登录按 email 查） */
+    @Query(type = QueryType.EQ)
+    private String email;
+
     // ===== 以下两个字段为登录认证内部用（D 阶段新增），前端列表搜索不传 =====
     // ⚠️ 前端若恶意传 tenantId：登录后查询拦截器会拼 WHERE tenant_id=当前租户，
     //    与 criteria 的 tenant_id AND 在一起 → 冲突查不到，不泄漏其他租户数据

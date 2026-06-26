@@ -39,6 +39,10 @@ public class SysUserCriteria extends BaseCriteria<SysUser> {
     @Query(type = QueryType.EQ)
     private String phone;
 
+    /** 邮箱精确匹配（登录按 email 查） */
+    @Query(type = QueryType.EQ)
+    private String email;
+
     /** 状态精确匹配 */
     @Query(type = QueryType.EQ)
     private Integer status;

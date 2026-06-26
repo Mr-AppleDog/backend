@@ -5,21 +5,17 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * 租户登录入参 — username + password + tenantCode
+ * 租户登录入参 — account + password（hotfix08：去 tenantCode，改 account 全局唯一登录）
  *
- * ⚠️ tenantCode 必填：tenant_user 是 (tenant_id, username) 唯一，
- *    单 username 跨租户重名 → 必须带 tenantCode 定位租户 → (tenantId, username) 精确查
+ * ⚠️ account = 邮箱或手机号，跨 sys_user+tenant_user 全局唯一 → 不再需要 tenantCode 定位租户
+ *    后端按 account 格式判断查 phone/email，命中 tenant_user 取 tenantId
  */
 @Data
 public class TenantLoginDTO {
 
-    /** 租户编码 — 不能为空（定位租户，tenant_user 按 (tenantId, username) 唯一） */
-    @NotBlank(message = "租户编码不能为空")
-    private String tenantCode;
-
-    /** 用户名 — 不能为空 */
-    @NotBlank(message = "用户名不能为空")
-    private String username;
+    /** 账号 — 邮箱或手机号（全局唯一，定位用户+租户） */
+    @NotBlank(message = "账号不能为空")
+    private String account;
 
     /** 密码 — 不能为空，长度5-20 */
     @NotBlank(message = "密码不能为空")

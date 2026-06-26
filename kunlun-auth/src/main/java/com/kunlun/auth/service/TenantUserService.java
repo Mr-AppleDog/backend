@@ -22,10 +22,10 @@ public interface TenantUserService extends BaseService<TenantUser> {
     /** 注册 — 返回新用户ID */
     Long register(RegisterDTO dto);
 
-    /** 租户用户登录 — 返回 Token + 用户信息（body 带 tenantCode 定位租户） */
+    /** 租户用户登录 — 返回 Token + 用户信息（body 带 account 全局唯一，定位用户+租户，无需 tenantCode） */
     LoginVO login(TenantLoginDTO dto);
 
-    /** 平台用户登录 — 返回 Token + 用户信息（查 sys_user，username 全局唯一） */
+    /** 平台用户登录 — 返回 Token + 用户信息（查 sys_user，account 全局唯一） */
     LoginVO loginPlatform(PlatformLoginDTO dto);
 
     /** 用户列表查询 — Criteria + 分页 */
